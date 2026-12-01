@@ -1,19 +1,20 @@
 import {
+  Activity,
+  ArrowRight,
   CheckCircle2,
-  Cpu,
   ExternalLink,
-  Globe,
-  Lock,
   PauseCircle,
   Plus,
+  Radio,
   Server,
   Settings2,
+  ShieldAlert,
   ShieldCheck,
-  Terminal,
   X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { DeceptionScene3D } from '../../components/DeceptionScene3D.tsx';
+import { IsometricServerSvg } from '../../components/IsometricServerSvg.tsx';
 import { formatDateTime, SeverityIndicator } from '../../components/SeverityTag.tsx';
 import { api, parseApiError } from '../../lib/api.ts';
 import type {
@@ -38,7 +39,6 @@ export function DeceptionNetworkPage({
   onOpenDecoyPortal,
 }: DeceptionNetworkPageProps) {
   const isAdmin = user.role === 'Administrator';
-  const [bannerImgFailed, setBannerImgFailed] = useState(false);
 
   const [selectedDetails, setSelectedDetails] = useState<Honeypot | null>(null);
   const [detailsEvents, setDetailsEvents] = useState<ThreatEvent[]>([]);
@@ -197,22 +197,18 @@ export function DeceptionNetworkPage({
     }
   }
 
-  function iconForType(t: HoneypotType) {
-    if (t === 'cowrie_ssh') return Lock;
-    if (t === 'cowrie_telnet') return Terminal;
-    if (t === 'web_portal') return Globe;
-    return Cpu;
-  }
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-view-enter">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[32px] sm:text-[38px] font-bold tracking-tight text-[#20243A] leading-tight">
+          <p className="text-xs font-bold tracking-wider uppercase text-[#4338CA] mb-1">
+            Isolated Honeypot Infrastructure
+          </p>
+          <h1 className="font-display text-[34px] sm:text-[40px] font-extrabold tracking-tight text-[#17213D] leading-tight">
             Deception Network
           </h1>
-          <p className="text-[16px] text-[#555B6C] mt-1.5">
-            Manage isolated decoy environments designed to observe suspicious interactions.
+          <p className="text-[16px] text-[#475066] mt-1.5">
+            Segmented decoy services designed to attract, isolate, and record suspicious activity safely.
           </p>
         </div>
 
@@ -225,7 +221,7 @@ export function DeceptionNetworkPage({
               ? 'Deploy a new decoy service'
               : 'Administrator role required to add decoys'
           }
-          className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#4135C8] hover:bg-[#5849D6] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#4338CA] to-[#7357ED] hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-opacity whitespace-nowrap shrink-0 cursor-pointer shadow-[0_8px_20px_rgba(67,56,202,0.22)]"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Add Honeypot</span>
@@ -241,10 +237,71 @@ export function DeceptionNetworkPage({
         </div>
       )}
       {actionNotice && (
-        <div className="bg-[#EEF8F3] border border-[#BFE6D3] text-[#286C4C] rounded-2xl px-5 py-3.5 text-sm">
+        <div className="bg-[#ECF8F2] border border-[#B9E8D3] text-[#1D6B4A] rounded-2xl px-5 py-3.5 text-sm">
           {actionNotice}
         </div>
       )}
+
+      {/* Visual Architecture Flow Explanation: ATTACKER -> DECOY SERVICE -> EVENT CAPTURE -> TRAPNET SOC */}
+      <section
+        className="border border-[#DCD4FF] rounded-3xl p-6 sm:p-7"
+        style={{
+          background: 'linear-gradient(135deg, #F0EDFF 0%, #EDF5FF 55%, #FFFFFF 100%)',
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 className="font-display text-[21px] font-bold text-[#17213D]">
+              How Isolation &amp; Telemetry Capture Work
+            </h2>
+            <p className="text-[14px] text-[#475066]">
+              Zero connection to live production data — every probe stays inside the decoy perimeter.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D6B4A] bg-[#CFF2DF]/75 px-3 py-1.5 rounded-xl">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>Air-Gapped Egress Policy</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-7 gap-3 items-center">
+          <div className="md:col-span-1 bg-white border border-[#F5C2C4] rounded-2xl p-4 text-center shadow-xs">
+            <ShieldAlert className="w-5 h-5 text-[#E5484D] mx-auto mb-1.5" aria-hidden="true" />
+            <div className="text-xs font-extrabold tracking-wide text-[#E5484D]">ATTACKER</div>
+            <div className="text-[12px] text-[#475066] mt-1">Probes exposed port</div>
+          </div>
+
+          <div className="hidden md:flex justify-center text-[#4338CA]">
+            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </div>
+
+          <div className="md:col-span-1 bg-white border border-[#DCD4FF] rounded-2xl p-4 text-center shadow-xs">
+            <Server className="w-5 h-5 text-[#4338CA] mx-auto mb-1.5" aria-hidden="true" />
+            <div className="text-xs font-extrabold tracking-wide text-[#4338CA]">DECOY SERVICE</div>
+            <div className="text-[12px] text-[#475066] mt-1">Cowrie, Web, SCADA</div>
+          </div>
+
+          <div className="hidden md:flex justify-center text-[#16B8D4]">
+            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </div>
+
+          <div className="md:col-span-1 bg-white border border-[#B2EBF2] rounded-2xl p-4 text-center shadow-xs">
+            <Radio className="w-5 h-5 text-[#16B8D4] mx-auto mb-1.5" aria-hidden="true" />
+            <div className="text-xs font-extrabold tracking-wide text-[#0E7490]">EVENT CAPTURE</div>
+            <div className="text-[12px] text-[#475066] mt-1">Logs payloads &amp; paths</div>
+          </div>
+
+          <div className="hidden md:flex justify-center text-[#36A77C]">
+            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </div>
+
+          <div className="md:col-span-1 bg-gradient-to-br from-[#4338CA] to-[#7357ED] text-white rounded-2xl p-4 text-center shadow-sm">
+            <Activity className="w-5 h-5 text-[#61D8D0] mx-auto mb-1.5" aria-hidden="true" />
+            <div className="text-xs font-extrabold tracking-wide">TRAPNET SOC</div>
+            <div className="text-[12px] text-[#F0EDFF] mt-1">Correlates &amp; scores</div>
+          </div>
+        </div>
+      </section>
 
       {/* Interactive 3D Three.js Deception Architecture Viewport */}
       <section className="space-y-3">
@@ -257,140 +314,105 @@ export function DeceptionNetworkPage({
         />
       </section>
 
-      {/* Isometric Server Containment Overview */}
-      <section className="bg-white border border-[#E7E4DA] rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-5">
-          {!bannerImgFailed ? (
-            <img
-              src="/src/assets/images/decoy_server_cluster_1796136651920.jpg"
-              alt="Isometric isolated decoy server cluster"
-              referrerPolicy="no-referrer"
-              onError={() => setBannerImgFailed(true)}
-              className="w-full aspect-[4/3] object-cover rounded-2xl bg-[#F5F3EC] border border-[#E7E4DA]"
-            />
-          ) : (
-            <div className="aspect-[4/3] rounded-2xl bg-[#F5F3EC] flex flex-col items-center justify-center p-6 text-center">
-              <Server className="w-10 h-10 text-[#4135C8] mb-2" />
-              <p className="font-semibold text-[#20243A]">Isolated Decoy Cluster</p>
-            </div>
-          )}
-        </div>
-
-        <div className="lg:col-span-7 space-y-4">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4135C8]">
-            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>Containment &amp; Isolation Architecture</span>
-          </div>
-          <h2 className="font-display text-[24px] font-bold text-[#20243A]">
-            Zero Production Exposure Across All Decoy Nodes
-          </h2>
-          <p className="text-[15px] text-[#555B6C] leading-relaxed">
-            Every TrapNet sensor operates inside a segmented container network with strict outbound egress restrictions. Decoy portals and industrial APIs never connect to production databases or real credentials.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-            <div className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl p-3.5">
-              <div className="text-xs text-[#858A98]">Network Isolation</div>
-              <div className="text-sm font-semibold text-[#20243A] mt-0.5">
-                Segmented DMZ VLANs
-              </div>
-            </div>
-            <div className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl p-3.5">
-              <div className="text-xs text-[#858A98]">Outbound Policy</div>
-              <div className="text-sm font-semibold text-[#20243A] mt-0.5">
-                Egress Blocked
-              </div>
-            </div>
-            <div className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl p-3.5">
-              <div className="text-xs text-[#858A98]">Data Access</div>
-              <div className="text-sm font-semibold text-[#20243A] mt-0.5">
-                Zero Production Secrets
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Honeypot Cards Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Isometric Server Decoy Cards Grid */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {honeypots.map((hp) => {
-          const Icon = iconForType(hp.type);
-          const isOnline = hp.monitoringEnabled && hp.status !== 'paused';
+          const isOnline = hp.monitoringEnabled && hp.status === 'active';
+          const isIsolated = hp.status === 'isolated';
 
           return (
             <div
               key={hp.id}
-              className="bg-white border border-[#E7E4DA] rounded-2xl p-6 flex flex-col justify-between hover:border-[#4135C8]/40 transition-colors"
+              onClick={() => openDetails(hp)}
+              className="trapnet-card trapnet-card-interactive rounded-3xl p-6 flex flex-col justify-between cursor-pointer"
             >
               <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-xl bg-[#EEEAFE] text-[#4135C8] flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5" aria-hidden="true" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    {/* Isometric 3D Layered Server Illustration */}
+                    <div className="bg-gradient-to-br from-[#F0EDFF]/70 to-[#EDF5FF]/80 border border-[#E3E0D6] rounded-2xl p-2 shrink-0">
+                      <IsometricServerSvg
+                        type={hp.type}
+                        status={hp.status}
+                        monitoringEnabled={hp.monitoringEnabled}
+                      />
                     </div>
-                    <div>
-                      <h3 className="font-display text-[19px] font-semibold text-[#20243A]">
+
+                    <div className="min-w-0">
+                      <div className="inline-flex items-center gap-2 mb-1.5">
+                        <span className="font-mono text-xs font-bold text-[#4338CA] bg-[#F0EDFF] border border-[#DCD4FF] px-2.5 py-0.5 rounded-lg">
+                          {hp.protocol} · Port {hp.port}
+                        </span>
+                        {isOnline ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#227D57] bg-[#CFF2DF]/75 px-2.5 py-0.5 rounded-lg">
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Active</span>
+                          </span>
+                        ) : isIsolated ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#B8591E] bg-[#FEF4EC] px-2.5 py-0.5 rounded-lg">
+                            <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Isolated</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#B83238] bg-[#FDF0F0] px-2.5 py-0.5 rounded-lg">
+                            <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Paused</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-display text-[21px] font-bold text-[#17213D] truncate">
                         {hp.name}
                       </h3>
-                      <div className="text-xs text-[#555B6C] mt-0.5 font-mono tabular-nums">
-                        {hp.protocol} · {hp.host} · Port {hp.port}
+                      <div className="text-xs text-[#6C7489] mt-0.5 font-mono truncate">
+                        {hp.host} · {hp.isolationNetwork}
                       </div>
                     </div>
                   </div>
-
-                  <div className="text-right shrink-0">
-                    {isOnline ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#48A77B] whitespace-nowrap">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Active</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#858A98] whitespace-nowrap">
-                        <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Paused</span>
-                      </span>
-                    )}
-                  </div>
                 </div>
 
-                <p className="text-[14px] text-[#555B6C] mt-4 leading-relaxed">{hp.description}</p>
+                <p className="text-[15px] text-[#475066] mt-4 leading-relaxed">{hp.description}</p>
 
-                <div className="mt-5 pt-4 border-t border-[#E7E4DA] grid grid-cols-3 gap-3 text-xs">
+                <div className="mt-5 pt-4 border-t border-[#E3E0D6] grid grid-cols-3 gap-3 text-xs">
                   <div>
-                    <div className="text-[#858A98]">Interactions</div>
-                    <div className="font-mono text-base font-semibold text-[#20243A] mt-0.5 tabular-nums">
+                    <div className="text-[#6C7489]">Interactions</div>
+                    <div className="font-mono text-lg font-extrabold text-[#4338CA] mt-0.5 tabular-nums">
                       {hp.interactionCount}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#858A98]">Monitoring</div>
-                    <div className="font-semibold text-[#20243A] mt-1">
-                      {hp.monitoringEnabled ? 'Enabled' : 'Paused'}
+                    <div className="text-[#6C7489]">Monitoring</div>
+                    <div className="font-semibold text-[#17213D] text-sm mt-1">
+                      {hp.monitoringEnabled ? 'Capturing Live' : 'Paused'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#858A98]">Last Activity</div>
-                    <div className="text-[#20243A] mt-1 truncate tabular-nums">
+                    <div className="text-[#6C7489]">Last Activity</div>
+                    <div className="text-[#17213D] text-sm font-medium mt-1 truncate tabular-nums">
                       {hp.lastActivity ? formatDateTime(hp.lastActivity) : 'None yet'}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-[#E7E4DA] flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="mt-5 pt-4 border-t border-[#E3E0D6] flex flex-wrap items-center justify-between gap-2"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => openDetails(hp)}
-                    className="px-3.5 py-2 text-xs font-semibold text-[#20243A] bg-[#F8F7F2] hover:bg-[#EEEAFE] hover:text-[#4135C8] border border-[#DCD8CC] rounded-xl transition-colors cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold text-[#17213D] bg-[#F7F6F1] hover:bg-[#F0EDFF] hover:text-[#4338CA] border border-[#D8D4C8] rounded-xl transition-colors cursor-pointer"
                   >
-                    Details
+                    Inspect Telemetry
                   </button>
                   <button
                     type="button"
                     disabled={!isAdmin}
                     onClick={() => openConfigure(hp)}
                     title={isAdmin ? 'Configure honeypot' : 'Administrator access required'}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#555B6C] bg-white hover:bg-[#F5F3EC] border border-[#DCD8CC] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#475066] bg-white hover:bg-[#F7F6F1] border border-[#D8D4C8] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
                   >
                     <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Configure</span>
@@ -400,7 +422,7 @@ export function DeceptionNetworkPage({
                     <button
                       type="button"
                       onClick={onOpenDecoyPortal}
-                      className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#4135C8] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-2 text-xs font-bold text-[#4338CA] hover:underline cursor-pointer"
                     >
                       <span>Open Decoy</span>
                       <ExternalLink className="w-3 h-3" />
@@ -412,7 +434,7 @@ export function DeceptionNetworkPage({
                       type="button"
                       disabled={scadaTestBusy}
                       onClick={handleTestScadaSensor}
-                      className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#4135C8] hover:underline disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-2 text-xs font-bold text-[#16B8D4] hover:underline disabled:opacity-60 cursor-pointer"
                     >
                       <span>{scadaTestBusy ? 'Probing...' : 'Test Live Probe'}</span>
                     </button>
@@ -423,10 +445,10 @@ export function DeceptionNetworkPage({
                   type="button"
                   disabled={!isAdmin}
                   onClick={() => handleToggle(hp)}
-                  className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                     hp.monitoringEnabled
-                      ? 'text-[#555B6C] bg-white border-[#DCD8CC] hover:bg-[#FDF0F0] hover:text-[#D94A50]'
-                      : 'text-white bg-[#4135C8] border-[#4135C8] hover:bg-[#5849D6]'
+                      ? 'text-[#475066] bg-white border-[#D8D4C8] hover:bg-[#FDF0F0] hover:text-[#E5484D]'
+                      : 'text-white bg-[#4338CA] border-[#4338CA] hover:bg-[#7357ED]'
                   }`}
                 >
                   {hp.monitoringEnabled ? 'Pause' : 'Enable'}
@@ -439,14 +461,14 @@ export function DeceptionNetworkPage({
 
       {/* Details Drawer */}
       {selectedDetails && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-[#20243A]/30 backdrop-blur-xs">
-          <div className="w-full max-w-xl bg-white h-full border-l border-[#E7E4DA] flex flex-col shadow-2xl">
-            <div className="px-6 py-5 border-b border-[#E7E4DA] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#17213D]/35 backdrop-blur-xs">
+          <div className="w-full max-w-xl bg-white h-full border-l border-[#E3E0D6] flex flex-col shadow-2xl animate-view-enter">
+            <div className="px-6 py-5 border-b border-[#E3E0D6] bg-gradient-to-r from-[#F0EDFF]/70 to-[#EDF5FF]/70 flex items-center justify-between">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#20243A]">
+                <h2 className="font-display text-xl font-bold text-[#17213D]">
                   {selectedDetails.name}
                 </h2>
-                <p className="text-xs font-mono text-[#858A98] mt-0.5">
+                <p className="text-xs font-mono text-[#6C7489] mt-0.5">
                   {selectedDetails.protocol} · Port {selectedDetails.port} ·{' '}
                   {selectedDetails.isolationNetwork}
                 </p>
@@ -454,7 +476,7 @@ export function DeceptionNetworkPage({
               <button
                 type="button"
                 onClick={() => setSelectedDetails(null)}
-                className="p-2 rounded-lg text-[#555B6C] hover:bg-[#F5F3EC] cursor-pointer"
+                className="p-2 rounded-lg text-[#475066] hover:bg-white cursor-pointer"
                 aria-label="Close details"
               >
                 <X className="w-5 h-5" />
@@ -462,22 +484,22 @@ export function DeceptionNetworkPage({
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6 flex-1">
-              <div className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-2xl p-4 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-[#858A98]">Isolation Network</span>
-                  <span className="font-mono text-xs text-[#20243A]">
+              <div className="bg-[#F7F6F1] border border-[#E3E0D6] rounded-2xl p-4 space-y-2.5 text-sm">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#6C7489]">Isolation Network</span>
+                  <span className="font-mono text-xs font-semibold text-[#17213D]">
                     {selectedDetails.isolationNetwork}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#858A98]">Egress Policy</span>
-                  <span className="text-xs font-medium text-[#20243A]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#6C7489]">Egress Policy</span>
+                  <span className="text-xs font-semibold text-[#17213D]">
                     {selectedDetails.egressPolicy}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#858A98]">Endpoint / Host</span>
-                  <span className="font-mono text-xs text-[#20243A]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#6C7489]">Endpoint / Host</span>
+                  <span className="font-mono text-xs font-semibold text-[#17213D]">
                     {selectedDetails.host}
                   </span>
                 </div>
@@ -485,14 +507,14 @@ export function DeceptionNetworkPage({
 
               {(selectedDetails.type === 'cowrie_ssh' ||
                 selectedDetails.type === 'cowrie_telnet') && (
-                <div className="bg-[#20243A] text-white rounded-2xl p-4 space-y-2">
-                  <div className="text-xs font-semibold text-[#D8D1FA]">
+                <div className="bg-[#17213D] text-white rounded-2xl p-4 space-y-2">
+                  <div className="text-xs font-bold text-[#61D8D0]">
                     Cowrie JSON Telemetry Ingestion Endpoint
                   </div>
-                  <p className="text-xs text-[#D2D6E4]">
+                  <p className="text-xs text-[#DCE6FF]">
                     Forward Cowrie <code className="font-mono">cowrie.json</code> events directly to TrapNet:
                   </p>
-                  <pre className="text-[11px] font-mono bg-black/30 rounded-xl p-3 overflow-x-auto text-[#EEEAFE]">
+                  <pre className="text-[11px] font-mono bg-black/30 rounded-xl p-3 overflow-x-auto text-[#F0EDFF]">
 {`POST /api/ingest/cowrie
 Content-Type: application/json
 
@@ -508,13 +530,13 @@ Content-Type: application/json
               )}
 
               <div>
-                <h3 className="text-sm font-semibold text-[#20243A] mb-3">
+                <h3 className="text-sm font-bold text-[#17213D] mb-3">
                   Recent Sensor Events ({detailsEvents.length})
                 </h3>
                 {detailsLoading ? (
-                  <p className="text-sm text-[#858A98]">Loading sensor history...</p>
+                  <p className="text-sm text-[#6C7489]">Loading sensor history...</p>
                 ) : detailsEvents.length === 0 ? (
-                  <div className="bg-[#F8F7F2] border border-dashed border-[#DCD8CC] rounded-xl p-6 text-center text-xs text-[#858A98]">
+                  <div className="bg-[#F7F6F1] border border-dashed border-[#D8D4C8] rounded-xl p-6 text-center text-xs text-[#6C7489]">
                     No events recorded on this decoy yet.
                   </div>
                 ) : (
@@ -522,18 +544,18 @@ Content-Type: application/json
                     {detailsEvents.map((ev) => (
                       <div
                         key={ev.id}
-                        className="border border-[#E7E4DA] rounded-xl p-3.5 text-xs space-y-1"
+                        className="border border-[#E3E0D6] rounded-xl p-3.5 text-xs space-y-1 bg-white"
                       >
                         <div className="flex items-center justify-between">
                           <SeverityIndicator severity={ev.severity} />
-                          <span className="font-mono text-[#858A98] tabular-nums">
+                          <span className="font-mono text-[#6C7489] tabular-nums">
                             {formatDateTime(ev.timestamp)}
                           </span>
                         </div>
-                        <div className="font-mono text-[#20243A] font-medium">
+                        <div className="font-mono text-[#17213D] font-semibold">
                           {ev.sourceIp} · {ev.eventCategory}
                         </div>
-                        <div className="text-[#555B6C]">{ev.summary}</div>
+                        <div className="text-[#475066]">{ev.summary}</div>
                       </div>
                     ))}
                   </div>
@@ -546,10 +568,10 @@ Content-Type: application/json
 
       {/* Configure / Add Honeypot Modal */}
       {(editingHoneypot || addOpen) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#20243A]/35 backdrop-blur-xs">
-          <div className="bg-white border border-[#E7E4DA] rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17213D]/40 backdrop-blur-xs">
+          <div className="bg-white border border-[#E3E0D6] rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto animate-view-enter">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-display text-xl font-bold text-[#20243A]">
+              <h2 className="font-display text-xl font-bold text-[#17213D]">
                 {editingHoneypot ? `Configure ${editingHoneypot.name}` : 'Deploy New Decoy Sensor'}
               </h2>
               <button
@@ -558,7 +580,7 @@ Content-Type: application/json
                   setEditingHoneypot(null);
                   setAddOpen(false);
                 }}
-                className="p-1.5 text-[#555B6C] hover:bg-[#F5F3EC] rounded-lg cursor-pointer"
+                className="p-1.5 text-[#475066] hover:bg-[#F7F6F1] rounded-lg cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -570,7 +592,7 @@ Content-Type: application/json
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                <label className="block text-xs font-semibold text-[#475066] mb-1">
                   Decoy Name
                 </label>
                 <input
@@ -579,14 +601,14 @@ Content-Type: application/json
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Cowrie Bastion Decoy 02"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 {!editingHoneypot && (
                   <div>
-                    <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                    <label className="block text-xs font-semibold text-[#475066] mb-1">
                       Sensor Template
                     </label>
                     <select
@@ -599,7 +621,7 @@ Content-Type: application/json
                         if (t === 'web_portal') setFormProtocol('HTTPS');
                         if (t === 'scada_api') setFormProtocol('Modbus/REST');
                       }}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                     >
                       <option value="cowrie_ssh">Cowrie SSH</option>
                       <option value="cowrie_telnet">Cowrie Telnet</option>
@@ -610,7 +632,7 @@ Content-Type: application/json
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                  <label className="block text-xs font-semibold text-[#475066] mb-1">
                     Protocol
                   </label>
                   <input
@@ -618,12 +640,12 @@ Content-Type: application/json
                     required
                     value={formProtocol}
                     onChange={(e) => setFormProtocol(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                  <label className="block text-xs font-semibold text-[#475066] mb-1">
                     Listening Port
                   </label>
                   <input
@@ -633,19 +655,19 @@ Content-Type: application/json
                     required
                     value={formPort}
                     onChange={(e) => setFormPort(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                   />
                 </div>
 
                 {editingHoneypot && (
                   <div>
-                    <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                    <label className="block text-xs font-semibold text-[#475066] mb-1">
                       Deployment Status
                     </label>
                     <select
                       value={formStatus}
                       onChange={(e) => setFormStatus(e.target.value as HoneypotStatus)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                     >
                       <option value="active">Active</option>
                       <option value="isolated">Isolated</option>
@@ -656,7 +678,7 @@ Content-Type: application/json
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                <label className="block text-xs font-semibold text-[#475066] mb-1">
                   Endpoint / Isolated Host
                 </label>
                 <input
@@ -664,12 +686,12 @@ Content-Type: application/json
                   required
                   value={formHost}
                   onChange={(e) => setFormHost(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                <label className="block text-xs font-semibold text-[#475066] mb-1">
                   Container Isolation Network
                 </label>
                 <input
@@ -677,19 +699,19 @@ Content-Type: application/json
                   required
                   value={formNetwork}
                   onChange={(e) => setFormNetwork(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#555B6C] mb-1">
+                <label className="block text-xs font-semibold text-[#475066] mb-1">
                   Description
                 </label>
                 <textarea
                   rows={2}
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl"
                 />
               </div>
 
@@ -700,14 +722,14 @@ Content-Type: application/json
                     setEditingHoneypot(null);
                     setAddOpen(false);
                   }}
-                  className="px-4 py-2.5 text-sm font-medium text-[#555B6C] hover:text-[#20243A] cursor-pointer"
+                  className="px-4 py-2.5 text-sm font-semibold text-[#475066] hover:text-[#17213D] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#4135C8] hover:bg-[#5849D6] rounded-xl cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#4338CA] to-[#7357ED] hover:opacity-95 rounded-xl cursor-pointer"
                 >
                   {saving ? 'Saving...' : editingHoneypot ? 'Save Configuration' : 'Deploy Decoy'}
                 </button>

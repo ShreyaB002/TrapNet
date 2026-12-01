@@ -1,5 +1,6 @@
 import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck, UserCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { TrapNetLogo } from '../components/TrapNetBrand.tsx';
 import { api, parseApiError } from '../lib/api.ts';
 import type { UserProfile } from '../../shared/types.ts';
 
@@ -13,13 +14,11 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
   const [initialized, setInitialized] = useState(true);
   const [imgFailed, setImgFailed] = useState(false);
 
-  // Login fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
-  // First-run setup fields
   const [adminName, setAdminName] = useState('Lead SOC Administrator');
   const [adminEmail, setAdminEmail] = useState('admin@trapnet.local');
   const [setupPassword, setSetupPassword] = useState('');
@@ -103,43 +102,47 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F7F2] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Column: Editorial Product Intro & Illustration */}
-      <div className="lg:col-span-5 bg-[#F5F3EC] border-b lg:border-b-0 lg:border-r border-[#E7E4DA] p-8 sm:p-12 flex flex-col justify-between">
+    <div className="min-h-screen bg-[#F7F6F1] grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Column: Prominent Brand Identity & Visual Showcase */}
+      <div
+        className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#E3E0D6] p-8 sm:p-12 flex flex-col justify-between"
+        style={{
+          background:
+            'linear-gradient(165deg, #F0EDFF 0%, #EDF5FF 55%, #F7F6F1 100%)',
+        }}
+      >
         <div>
           <button
             type="button"
             onClick={onBackToLanding}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#555B6C] hover:text-[#4135C8] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#475066] hover:text-[#4338CA] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to TrapNet Overview</span>
+            <span>Back to TRAPNET Overview</span>
           </button>
 
           <div className="mt-8">
-            <h1 className="font-display text-[30px] font-bold text-[#20243A] tracking-tight">
-              TrapNet SOC Console
-            </h1>
-            <p className="text-[15px] text-[#555B6C] mt-2 leading-relaxed">
-              Role-based deception operations workspace for monitoring isolated sensors, investigating sessions, and reviewing explainable risk intelligence.
+            <TrapNetLogo size="lg" showSubtitle />
+            <p className="text-[16px] text-[#475066] mt-4 leading-relaxed">
+              Turning suspicious digital interactions into actionable security intelligence across isolated deception infrastructure.
             </p>
           </div>
         </div>
 
         <div className="my-8">
-          <div className="bg-white border border-[#E7E4DA] rounded-2xl p-3">
+          <div className="bg-white border border-[#DCD4FF] rounded-3xl p-3 shadow-[0_16px_38px_rgba(23,33,61,0.08)]">
             {!imgFailed ? (
               <img
                 src="/src/assets/images/auth_security_vault_1796136653077.jpg"
                 alt="Isolated digital observation room illustration"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full max-h-[340px] object-cover rounded-xl bg-[#F5F3EC]"
+                className="w-full max-h-[320px] object-cover rounded-2xl bg-[#EDF5FF]"
               />
             ) : (
-              <div className="h-[260px] rounded-xl bg-[#F5F3EC] flex flex-col items-center justify-center p-6 text-center">
-                <ShieldCheck className="w-10 h-10 text-[#4135C8] mb-2" />
-                <p className="font-display font-semibold text-[#20243A]">
+              <div className="h-[260px] rounded-2xl bg-[#EDF5FF] flex flex-col items-center justify-center p-6 text-center">
+                <ShieldCheck className="w-10 h-10 text-[#4338CA] mb-2" />
+                <p className="font-display font-bold text-[#17213D]">
                   Isolated SOC Environment
                 </p>
               </div>
@@ -147,17 +150,17 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
           </div>
         </div>
 
-        <div className="space-y-3 text-xs text-[#555B6C]">
-          <div className="flex items-start gap-2.5">
-            <UserCheck className="w-4 h-4 text-[#4135C8] shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="space-y-3 text-xs text-[#475066]">
+          <div className="bg-white/80 border border-[#E3E0D6] rounded-2xl p-3.5 flex items-start gap-2.5">
+            <UserCheck className="w-4 h-4 text-[#4338CA] shrink-0 mt-0.5" aria-hidden="true" />
             <p>
-              <strong className="text-[#20243A]">Administrator:</strong> Full honeypot provisioning, sensor monitoring toggles, operator management, and audit logs.
+              <strong className="text-[#17213D]">Administrator:</strong> Full honeypot provisioning, sensor monitoring toggles, operator management, and audit logs.
             </p>
           </div>
-          <div className="flex items-start gap-2.5">
-            <Lock className="w-4 h-4 text-[#4135C8] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="bg-white/80 border border-[#E3E0D6] rounded-2xl p-3.5 flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#16B8D4] shrink-0 mt-0.5" aria-hidden="true" />
             <p>
-              <strong className="text-[#20243A]">Security Analyst:</strong> Live threat monitoring, session investigations, analyst notes, and report exports.
+              <strong className="text-[#17213D]">Security Analyst:</strong> Live threat monitoring, session investigations, analyst notes, and PDF exports.
             </p>
           </div>
         </div>
@@ -165,19 +168,19 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
 
       {/* Right Column: Authentication Form */}
       <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-[440px] bg-white border border-[#E7E4DA] rounded-3xl p-8 sm:p-10 shadow-[0_12px_36px_rgba(32,36,58,0.05)]">
+        <div className="w-full max-w-[460px] bg-white border border-[#E3E0D6] rounded-3xl p-8 sm:p-10 shadow-[0_18px_46px_rgba(23,33,61,0.07)] animate-view-enter">
           {checkingStatus ? (
-            <div className="py-12 text-center text-sm text-[#555B6C]">
+            <div className="py-12 text-center text-[15px] text-[#475066]">
               Verifying console initialization status...
             </div>
           ) : initialized ? (
             <>
               <div>
-                <h2 className="font-display text-[26px] font-bold text-[#20243A]">
+                <h2 className="font-display text-[28px] font-bold text-[#17213D]">
                   Operator Sign In
                 </h2>
-                <p className="text-[15px] text-[#555B6C] mt-1">
-                  Enter your TrapNet credentials to access the SOC workspace.
+                <p className="text-[15px] text-[#475066] mt-1">
+                  Enter your TRAPNET credentials to access the SOC workspace.
                 </p>
               </div>
 
@@ -194,7 +197,7 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="block text-sm font-medium text-[#20243A] mb-1.5"
+                    className="block text-sm font-semibold text-[#17213D] mb-1.5"
                   >
                     Operator Email
                   </label>
@@ -206,14 +209,14 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="operator@trapnet.local"
-                    className="w-full px-4 py-3 text-[15px] bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white transition-colors"
+                    className="w-full px-4 py-3 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white transition-colors"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="block text-sm font-medium text-[#20243A] mb-1.5"
+                    className="block text-sm font-semibold text-[#17213D] mb-1.5"
                   >
                     Password
                   </label>
@@ -226,13 +229,13 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full px-4 py-3 pr-12 text-[15px] bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white transition-colors"
+                      className="w-full px-4 py-3 pr-12 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#858A98] hover:text-[#20243A] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6C7489] hover:text-[#17213D] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -240,12 +243,12 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <label className="inline-flex items-center gap-2 text-sm text-[#555B6C] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-sm text-[#475066] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-[#DCD8CC] text-[#4135C8] focus:ring-[#4135C8]"
+                      className="w-4 h-4 rounded border-[#D8D4C8] text-[#4338CA] focus:ring-[#4338CA]"
                     />
                     <span>Remember me (7-day session)</span>
                   </label>
@@ -254,7 +257,7 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 px-5 text-[15px] font-semibold text-white bg-[#4135C8] hover:bg-[#5849D6] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  className="w-full py-3.5 px-5 text-[15px] font-semibold text-white bg-gradient-to-r from-[#4338CA] to-[#7357ED] hover:opacity-95 disabled:opacity-60 rounded-xl transition-opacity cursor-pointer shadow-[0_8px_20px_rgba(67,56,202,0.22)]"
                 >
                   {loading ? 'Authenticating...' : 'Login to SOC Console'}
                 </button>
@@ -263,11 +266,11 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
           ) : (
             <>
               <div>
-                <h2 className="font-display text-[24px] font-bold text-[#20243A]">
+                <h2 className="font-display text-[26px] font-bold text-[#17213D]">
                   First-Run Operator Setup
                 </h2>
-                <p className="text-[14px] text-[#555B6C] mt-1 leading-relaxed">
-                  No operator accounts exist yet. Create your Administrator password (hashed with scrypt on the server) to initialize the TrapNet console.
+                <p className="text-[15px] text-[#475066] mt-1 leading-relaxed">
+                  No operator accounts exist yet. Create your Administrator password (hashed with scrypt on the server) to initialize the TRAPNET console.
                 </p>
               </div>
 
@@ -284,7 +287,7 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                 <div>
                   <label
                     htmlFor="setup-admin-name"
-                    className="block text-sm font-medium text-[#20243A] mb-1"
+                    className="block text-sm font-semibold text-[#17213D] mb-1"
                   >
                     Administrator Name
                   </label>
@@ -293,14 +296,14 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                     type="text"
                     value={adminName}
                     onChange={(e) => setAdminName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-[15px] bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="setup-admin-email"
-                    className="block text-sm font-medium text-[#20243A] mb-1"
+                    className="block text-sm font-semibold text-[#17213D] mb-1"
                   >
                     Administrator Email
                   </label>
@@ -309,14 +312,14 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                     type="email"
                     value={adminEmail}
                     onChange={(e) => setAdminEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-[15px] bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="setup-admin-pass"
-                    className="block text-sm font-medium text-[#20243A] mb-1"
+                    className="block text-sm font-semibold text-[#17213D] mb-1"
                   >
                     Administrator Password (min 8 chars)
                   </label>
@@ -327,26 +330,26 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                       value={setupPassword}
                       onChange={(e) => setSetupPassword(e.target.value)}
                       placeholder="Set a secure Administrator password"
-                      className="w-full px-3.5 py-2.5 pr-11 text-[15px] bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white"
+                      className="w-full px-3.5 py-2.5 pr-11 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#858A98] hover:text-[#20243A] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6C7489] hover:text-[#17213D] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#E7E4DA]">
-                  <label className="inline-flex items-center gap-2 text-sm font-medium text-[#20243A] cursor-pointer">
+                <div className="pt-2 border-t border-[#E3E0D6]">
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#17213D] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={createAnalyst}
                       onChange={(e) => setCreateAnalyst(e.target.checked)}
-                      className="w-4 h-4 rounded border-[#DCD8CC] text-[#4135C8]"
+                      className="w-4 h-4 rounded border-[#D8D4C8] text-[#4338CA]"
                     />
                     <span>Also provision Security Analyst account (analyst@trapnet.local)</span>
                   </label>
@@ -356,7 +359,7 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                       value={analystPassword}
                       onChange={(e) => setAnalystPassword(e.target.value)}
                       placeholder="Set Analyst password (min 8 chars)"
-                      className="mt-2.5 w-full px-3.5 py-2.5 text-[15px] bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white"
+                      className="mt-2.5 w-full px-3.5 py-2.5 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white"
                     />
                   )}
                 </div>
@@ -364,7 +367,7 @@ export function LoginPage({ onSuccess, onBackToLanding }: LoginPageProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 px-5 text-[15px] font-semibold text-white bg-[#4135C8] hover:bg-[#5849D6] disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  className="w-full py-3.5 px-5 text-[15px] font-semibold text-white bg-gradient-to-r from-[#4338CA] to-[#7357ED] hover:opacity-95 disabled:opacity-60 rounded-xl transition-opacity cursor-pointer shadow-[0_8px_20px_rgba(67,56,202,0.22)]"
                 >
                   {loading ? 'Provisioning Accounts...' : 'Initialize & Enter SOC Console'}
                 </button>

@@ -183,8 +183,8 @@ export function DeceptionScene3D({
     const disposables: { dispose: () => void }[] = [];
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#F8F7F2');
-    scene.fog = new THREE.Fog('#F8F7F2', 18, 44);
+    scene.background = new THREE.Color('#F7F6F1');
+    scene.fog = new THREE.Fog('#F7F6F1', 18, 44);
 
     const width = container.clientWidth || 960;
     const height = container.clientHeight || 500;
@@ -240,7 +240,7 @@ export function DeceptionScene3D({
     });
 
     // Three-point studio lighting rig
-    const hemiLight = new THREE.HemisphereLight('#E4EBFF', '#E5DFD0', 0.78);
+    const hemiLight = new THREE.HemisphereLight('#EDF5FF', '#E5DFD0', 0.82);
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight('#FFF5E8', 1.65);
@@ -258,7 +258,7 @@ export function DeceptionScene3D({
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#BEB7FF', 0.72);
+    const rimLight = new THREE.DirectionalLight('#16B8D4', 0.78);
     rimLight.position.set(-9, 6, -7);
     scene.add(rimLight);
 
@@ -293,29 +293,29 @@ export function DeceptionScene3D({
 
     // Shared PBR materials with calibrated roughness/metalness contrast
     const brushedMetalMat = new THREE.MeshPhysicalMaterial({
-      color: '#D5D8E2',
+      color: '#D8DFEC',
       metalness: 0.88,
       roughness: 0.22,
       clearcoat: 0.35,
     });
     const darkChassisMat = new THREE.MeshStandardMaterial({
-      color: '#20243A',
-      metalness: 0.35,
-      roughness: 0.58,
+      color: '#17213D',
+      metalness: 0.38,
+      roughness: 0.54,
     });
     const indigoArmorMat = new THREE.MeshPhysicalMaterial({
-      color: '#4135C8',
-      metalness: 0.45,
-      roughness: 0.28,
-      clearcoat: 0.7,
+      color: '#4338CA',
+      metalness: 0.48,
+      roughness: 0.26,
+      clearcoat: 0.75,
     });
     const creamPlinthMat = new THREE.MeshStandardMaterial({
-      color: '#EAE6DA',
+      color: '#EAE7DC',
       metalness: 0.08,
       roughness: 0.78,
     });
     const containmentGlassMat = new THREE.MeshPhysicalMaterial({
-      color: '#EEF2FF',
+      color: '#DFF6FA',
       metalness: 0.0,
       roughness: 0.06,
       transmission: isSoftwareGl ? 0 : 0.86,

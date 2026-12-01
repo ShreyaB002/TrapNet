@@ -1,5 +1,7 @@
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   FileText,
   Info,
@@ -16,6 +18,7 @@ import { api, parseApiError } from '../../lib/api.ts';
 import type {
   InvestigationNote,
   InvestigationStatus,
+  RiskFactorDetail,
   ThreatEvent,
   ThreatSession,
 } from '../../../shared/types.ts';
@@ -26,50 +29,64 @@ interface InvestigationsPageProps {
   onRefreshSessions: () => Promise<void>;
 }
 
+const FACTOR_COLORS: Record<RiskFactorDetail['key'], string> = {
+  severity: '#E5484D',
+  frequency: '#F08A45',
+  behaviour: '#4338CA',
+  progression: '#16B8D4',
+  confidence: '#36A77C',
+};
+
 function CircularRiskGauge({ score }: { score: number }) {
   const clamped = Math.max(0, Math.min(100, score));
-  const radius = 44;
+  const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (clamped / 100) * circumference;
 
   const color =
     clamped >= 76
-      ? '#D94A50'
+      ? '#E5484D'
       : clamped >= 51
-      ? '#E88A45'
+      ? '#F08A45'
       : clamped >= 26
-      ? '#D5A83E'
-      : '#48A77B';
+      ? '#E6B84C'
+      : '#36A77C';
+
+  const label =
+    clamped >= 76 ? 'Critical Risk' : clamped >= 51 ? 'High Risk' : clamped >= 26 ? 'Elevated' : 'Low Risk';
 
   return (
-    <div className="relative w-28 h-28 flex items-center justify-center shrink-0">
-      <svg className="w-28 h-28 -rotate-90" viewBox="0 0 104 104" aria-hidden="true">
+    <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
+      <svg className="w-36 h-36 -rotate-90" viewBox="0 0 124 124" aria-hidden="true">
         <circle
-          cx="52"
-          cy="52"
+          cx="62"
+          cy="62"
           r={radius}
           fill="none"
           stroke="#ECE9DF"
-          strokeWidth="9"
+          strokeWidth="11"
         />
         <circle
-          cx="52"
-          cy="52"
+          cx="62"
+          cy="62"
           r={radius}
           fill="none"
           stroke={color}
-          strokeWidth="9"
+          strokeWidth="11"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
           className="transition-all duration-300"
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-[26px] font-bold text-[#20243A] leading-none tabular-nums">
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="font-display text-[34px] font-extrabold text-[#17213D] leading-none tabular-nums">
           {clamped}
         </span>
-        <span className="text-[11px] font-medium text-[#858A98] mt-1">/ 100</span>
+        <span className="text-[11px] font-bold mt-1" style={{ color }}>
+          {label}
+        </span>
+        <span className="text-[10px] text-[#6C7489]">/ 100 pts</span>
       </div>
     </div>
   );
@@ -92,6 +109,7 @@ export function InvestigationsPage({
     notes: InvestigationNote[];
   } | null>(null);
 
+  const [expandedEvents, setExpandedEvents] = useState<Record<string, boolean>>({});
   const [noteInput, setNoteInput] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -128,6 +146,7 @@ export function InvestigationsPage({
     try {
       const res = await api.getSessionDetail(id);
       setDetail(res);
+      setExpandedEvents({});
     } catch (err) {
       setDetailError(parseApiError(err));
       setDetail(null);
@@ -230,22 +249,25 @@ export function InvestigationsPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-view-enter">
       <div>
-        <h1 className="font-display text-[32px] sm:text-[38px] font-bold tracking-tight text-[#20243A] leading-tight">
+        <p className="text-xs font-bold tracking-wider uppercase text-[#4338CA] mb-1">
+          Analyst Investigation Workspace
+        </p>
+        <h1 className="font-display text-[34px] sm:text-[40px] font-extrabold tracking-tight text-[#17213D] leading-tight">
           Investigation Center
         </h1>
-        <p className="text-[16px] text-[#555B6C] mt-1.5">
+        <p className="text-[16px] text-[#475066] mt-1.5">
           Correlated session timelines, 5-factor explainable risk scoring, and evidence-backed MITRE ATT&amp;CK mapping.
         </p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Column: Session Queue */}
-        <div className="xl:col-span-4 bg-white border border-[#E7E4DA] rounded-2xl p-5 space-y-4">
+        <div className="xl:col-span-4 trapnet-card rounded-3xl p-5 space-y-4">
           <div className="relative">
             <Search
-              className="w-4 h-4 text-[#858A98] absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[#6C7489] absolute left-3.5 top-1/2 -translate-y-1/2"
               aria-hidden="true"
             />
             <input
@@ -253,20 +275,20 @@ export function InvestigationsPage({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter sessions by IP, ID, decoy..."
-              className="w-full pl-9 pr-4 py-2 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8]"
+              className="w-full pl-9 pr-4 py-2.5 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA]"
             />
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#F5F3EC] rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-[#F7F6F1] rounded-xl">
             {(['all', 'open', 'investigating', 'resolved'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`flex-1 py-1.5 text-xs font-medium rounded-lg capitalize transition-colors cursor-pointer ${
+                className={`flex-1 py-2 text-xs font-semibold rounded-lg capitalize transition-colors cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-white text-[#20243A] font-semibold shadow-xs'
-                    : 'text-[#555B6C] hover:text-[#20243A]'
+                    ? 'bg-white text-[#4338CA] shadow-xs'
+                    : 'text-[#475066] hover:text-[#17213D]'
                 }`}
               >
                 {st}
@@ -275,14 +297,14 @@ export function InvestigationsPage({
           </div>
 
           {filteredSessions.length === 0 ? (
-            <div className="py-12 px-4 text-center border border-dashed border-[#DCD8CC] rounded-xl bg-[#F8F7F2]">
-              <p className="text-sm font-semibold text-[#20243A]">No sessions to investigate</p>
-              <p className="text-xs text-[#858A98] mt-1">
+            <div className="py-12 px-4 text-center border border-dashed border-[#D8D4C8] rounded-2xl bg-[#F7F6F1]">
+              <p className="text-sm font-bold text-[#17213D]">No sessions to investigate</p>
+              <p className="text-xs text-[#6C7489] mt-1">
                 Correlated sessions appear automatically when decoy sensors record activity.
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[680px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[700px] overflow-y-auto pr-1">
               {filteredSessions.map((s) => {
                 const active = selectedId === s.id;
                 return (
@@ -290,28 +312,28 @@ export function InvestigationsPage({
                     key={s.id}
                     type="button"
                     onClick={() => setSelectedId(s.id)}
-                    className={`w-full text-left p-4 rounded-2xl border transition-colors cursor-pointer ${
+                    className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#EEEAFE]/55 border-[#4135C8]'
-                        : 'bg-white border-[#E7E4DA] hover:bg-[#F8F7F2]'
+                        ? 'bg-gradient-to-r from-[#F0EDFF] to-[#EDF5FF] border-[#4338CA] shadow-xs'
+                        : 'bg-white border-[#E3E0D6] hover:bg-[#F7F6F1]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-semibold text-[#20243A] tabular-nums">
+                      <span className="font-mono text-sm font-bold text-[#17213D] tabular-nums">
                         {s.sourceIp}
                       </span>
-                      <span className="font-mono text-sm font-bold text-[#4135C8] tabular-nums">
+                      <span className="font-mono text-sm font-extrabold text-[#4338CA] tabular-nums">
                         {s.riskScore}/100
                       </span>
                     </div>
-                    <div className="text-xs text-[#555B6C] mt-1 truncate">
+                    <div className="text-xs text-[#475066] mt-1 truncate">
                       {s.honeypotName} · {s.eventCount} event{s.eventCount === 1 ? '' : 's'}
                     </div>
-                    <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-[#E7E4DA]/70">
+                    <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-[#E3E0D6]/80">
                       <SeverityIndicator severity={s.overallSeverity} />
                       <div className="flex items-center gap-2">
                         {s.isSimulated && (
-                          <span className="text-[11px] font-semibold text-[#4135C8]">Demo</span>
+                          <span className="text-[11px] font-semibold text-[#4338CA]">Demo</span>
                         )}
                         <InvestigationStatusText status={s.investigationStatus} />
                       </div>
@@ -326,7 +348,7 @@ export function InvestigationsPage({
         {/* Right Column: Detailed Investigation Workspace */}
         <div className="xl:col-span-8 space-y-6">
           {detailLoading ? (
-            <div className="bg-white border border-[#E7E4DA] rounded-2xl p-12 text-center text-sm text-[#858A98]">
+            <div className="trapnet-card rounded-3xl p-12 text-center text-[15px] text-[#6C7489]">
               Loading session investigation workspace...
             </div>
           ) : detailError ? (
@@ -334,39 +356,39 @@ export function InvestigationsPage({
               {detailError}
             </div>
           ) : !detail ? (
-            <div className="bg-white border border-[#E7E4DA] rounded-2xl p-14 text-center">
-              <p className="font-display text-lg font-semibold text-[#20243A]">
+            <div className="trapnet-card rounded-3xl p-14 text-center">
+              <p className="font-display text-lg font-bold text-[#17213D]">
                 Select a session to inspect
               </p>
-              <p className="text-sm text-[#555B6C] mt-1">
+              <p className="text-[15px] text-[#475066] mt-1">
                 Choose a correlated session from the queue to examine its timeline, risk breakdown, and MITRE ATT&amp;CK evidence.
               </p>
             </div>
           ) : (
             <>
               {actionNotice && (
-                <div className="bg-[#EEF8F3] border border-[#BFE6D3] text-[#286C4C] rounded-2xl px-5 py-3 text-sm">
+                <div className="bg-[#ECF8F2] border border-[#B9E8D3] text-[#1D6B4A] rounded-2xl px-5 py-3.5 text-sm">
                   {actionNotice}
                 </div>
               )}
 
               {/* A. Session Overview + Investigation Actions */}
-              <section className="bg-white border border-[#E7E4DA] rounded-2xl p-6 space-y-5">
+              <section className="trapnet-card rounded-3xl p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="font-display text-2xl font-bold text-[#20243A] font-mono tabular-nums">
+                      <h2 className="font-display text-[26px] font-extrabold text-[#17213D] font-mono tabular-nums">
                         {detail.session.sourceIp}
                       </h2>
                       <SeverityIndicator severity={detail.session.overallSeverity} />
                       <InvestigationStatusText status={detail.session.investigationStatus} />
                       {detail.session.isSimulated && (
-                        <span className="text-xs font-semibold text-[#4135C8]">
+                        <span className="text-xs font-bold text-[#4338CA]">
                           · Simulated Demo Session
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-[#858A98] mt-1">
+                    <p className="text-xs font-mono text-[#6C7489] mt-1">
                       Session ID: {detail.session.id} · Target: {detail.session.honeypotName} (
                       {detail.session.protocol})
                     </p>
@@ -377,7 +399,7 @@ export function InvestigationsPage({
                       type="button"
                       disabled={actionBusy || detail.session.investigationStatus === 'investigating'}
                       onClick={() => handleStatusChange('investigating')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#4135C8] bg-[#EEEAFE] hover:bg-[#E1DAFD] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#4338CA] bg-[#F0EDFF] hover:bg-[#DCD4FF] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
                     >
                       <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Mark as Investigating</span>
@@ -386,7 +408,7 @@ export function InvestigationsPage({
                       type="button"
                       disabled={actionBusy || detail.session.investigationStatus === 'resolved'}
                       onClick={() => handleStatusChange('resolved')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#48A77B] hover:bg-[#3A8F67] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#36A77C] hover:opacity-95 disabled:opacity-50 rounded-xl transition-opacity cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Mark as Resolved</span>
@@ -395,7 +417,7 @@ export function InvestigationsPage({
                       type="button"
                       disabled={actionBusy}
                       onClick={handleExportPdf}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#4135C8] hover:bg-[#5849D6] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#4338CA] to-[#7357ED] hover:opacity-95 disabled:opacity-50 rounded-xl transition-opacity cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Export PDF</span>
@@ -404,29 +426,29 @@ export function InvestigationsPage({
                       type="button"
                       disabled={actionBusy}
                       onClick={handleExportJson}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#20243A] bg-white hover:bg-[#F5F3EC] border border-[#DCD8CC] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#17213D] bg-white hover:bg-[#F7F6F1] border border-[#D8D4C8] disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
                     >
                       <span>JSON</span>
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#E7E4DA] text-sm">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#E3E0D6] text-sm">
                   <div>
-                    <div className="text-xs text-[#858A98]">First Seen</div>
-                    <div className="font-mono text-xs text-[#20243A] mt-1 tabular-nums">
+                    <div className="text-xs text-[#6C7489]">First Seen</div>
+                    <div className="font-mono text-xs font-semibold text-[#17213D] mt-1 tabular-nums">
                       {formatDateTime(detail.session.firstSeen)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-[#858A98]">Last Seen</div>
-                    <div className="font-mono text-xs text-[#20243A] mt-1 tabular-nums">
+                    <div className="text-xs text-[#6C7489]">Last Seen</div>
+                    <div className="font-mono text-xs font-semibold text-[#17213D] mt-1 tabular-nums">
                       {formatDateTime(detail.session.lastSeen)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-[#858A98]">Origin Status</div>
-                    <div className="text-xs font-medium text-[#20243A] mt-1">
+                    <div className="text-xs text-[#6C7489]">Origin Status</div>
+                    <div className="text-xs font-semibold text-[#17213D] mt-1">
                       {detail.session.geoVerified
                         ? `${detail.session.sourceCity}, ${detail.session.sourceCountry}`
                         : detail.session.isSimulated
@@ -435,106 +457,170 @@ export function InvestigationsPage({
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-[#858A98]">Correlated Events</div>
-                    <div className="font-mono text-sm font-semibold text-[#20243A] mt-0.5 tabular-nums">
+                    <div className="text-xs text-[#6C7489]">Correlated Events</div>
+                    <div className="font-mono text-base font-extrabold text-[#4338CA] mt-0.5 tabular-nums">
                       {detail.session.eventCount}
                     </div>
                   </div>
                 </div>
               </section>
 
-              {/* C. Explainable Risk Score */}
-              <section className="bg-white border border-[#E7E4DA] rounded-2xl p-6 space-y-5">
+              {/* B. Explainable 5-Factor Risk Score Breakdown */}
+              <section
+                className="trapnet-card rounded-3xl p-6 space-y-5"
+                style={{
+                  background: 'linear-gradient(155deg, #FFFFFF 55%, #F0EDFF 100%)',
+                }}
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center gap-6">
                   <CircularRiskGauge score={detail.session.riskScore} />
-                  <div className="space-y-1.5">
-                    <h3 className="font-display text-[19px] font-semibold text-[#20243A]">
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[#4338CA]">
+                      5-Factor Transparent Scoring Model
+                    </div>
+                    <h3 className="font-display text-[21px] font-bold text-[#17213D]">
                       Explainable Risk Score Breakdown
                     </h3>
-                    <p className="text-sm text-[#555B6C] leading-relaxed">
+                    <p className="text-[15px] text-[#475066] leading-relaxed">
                       {detail.session.riskBreakdown.summary}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-3.5 pt-3 border-t border-[#E7E4DA]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#E3E0D6]">
                   {detail.session.riskBreakdown.factors.map((f) => {
                     const pct = Math.round((f.score / f.maxScore) * 100);
+                    const barColor = FACTOR_COLORS[f.key] || '#4338CA';
                     return (
-                      <div key={f.key} className="space-y-1.5">
+                      <div
+                        key={f.key}
+                        className="bg-white border border-[#E3E0D6] rounded-2xl p-4 space-y-2"
+                      >
                         <div className="flex items-center justify-between text-sm">
-                          <span className="font-semibold text-[#20243A]">{f.label}</span>
-                          <span className="font-mono text-xs font-semibold text-[#4135C8] tabular-nums">
+                          <span className="font-bold text-[#17213D]">{f.label}</span>
+                          <span
+                            className="font-mono text-xs font-extrabold tabular-nums"
+                            style={{ color: barColor }}
+                          >
                             {f.score} / {f.maxScore} pts
                           </span>
                         </div>
-                        <div className="h-2 bg-[#F5F3EC] rounded-full overflow-hidden">
+                        <div className="h-2.5 bg-[#F0EDFF] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#4135C8] rounded-full transition-all duration-300"
-                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{ width: `${pct}%`, backgroundColor: barColor }}
                           />
                         </div>
-                        <p className="text-xs text-[#555B6C]">{f.explanation}</p>
+                        <p className="text-xs text-[#475066] leading-relaxed">{f.explanation}</p>
                       </div>
                     );
                   })}
                 </div>
               </section>
 
-              {/* B. Chronological Attack Timeline & D. MITRE ATT&CK */}
+              {/* C. Vertical Chronological Attack Timeline & D. MITRE ATT&CK */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <section className="lg:col-span-7 bg-white border border-[#E7E4DA] rounded-2xl p-6">
-                  <h3 className="font-display text-[18px] font-semibold text-[#20243A] mb-1">
-                    Chronological Attack Timeline
+                <section className="lg:col-span-7 trapnet-card rounded-3xl p-6">
+                  <h3 className="font-display text-[20px] font-bold text-[#17213D] mb-1">
+                    Observed Session Sequence
                   </h3>
-                  <p className="text-xs text-[#858A98] mb-5">
+                  <p className="text-sm text-[#6C7489] mb-6">
                     {detail.session.isSimulated
                       ? 'Explicitly marked simulated demo sequence captured in session.'
-                      : 'Actual sequence of observed decoy interactions.'}
+                      : 'Actual chronological sequence of observed decoy interactions.'}
                   </p>
 
-                  <ol className="space-y-4">
-                    {detail.timeline.map((ev, idx) => (
-                      <li
-                        key={ev.id}
-                        className="relative pl-6 pb-4 border-b border-[#E7E4DA] last:border-b-0 last:pb-0"
-                      >
-                        <span
-                          className="absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full bg-[#4135C8]"
-                          aria-hidden="true"
-                        />
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#20243A]">
-                            {idx + 1}. {ev.eventCategory}
+                  <ol className="relative space-y-5 before:content-[''] before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-[#DCD4FF]">
+                    {detail.timeline.map((ev, idx) => {
+                      const isExpanded = !!expandedEvents[ev.id];
+                      return (
+                        <li key={ev.id} className="relative pl-9">
+                          <span
+                            className="absolute left-0 top-1 w-6 h-6 rounded-full bg-gradient-to-br from-[#4338CA] to-[#16B8D4] text-white text-[11px] font-mono font-bold flex items-center justify-center shadow-xs"
+                            aria-hidden="true"
+                          >
+                            {idx + 1}
                           </span>
-                          <span className="font-mono text-[11px] text-[#858A98] tabular-nums">
-                            {formatDateTime(ev.timestamp)}
-                          </span>
-                        </div>
-                        <p className="text-sm text-[#555B6C] mt-1">{ev.summary}</p>
-                        {ev.commandOrPath && (
-                          <pre className="mt-2 bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl px-3 py-2 text-xs font-mono text-[#20243A] overflow-x-auto">
-                            {ev.commandOrPath}
-                          </pre>
-                        )}
-                      </li>
-                    ))}
+                          <div className="bg-[#F7F6F1] border border-[#E3E0D6] rounded-2xl p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <SeverityIndicator severity={ev.severity} />
+                                <span className="text-sm font-bold text-[#17213D]">
+                                  {ev.eventCategory}
+                                </span>
+                              </div>
+                              <span className="font-mono text-xs text-[#6C7489] tabular-nums">
+                                {formatDateTime(ev.timestamp)}
+                              </span>
+                            </div>
+
+                            <p className="text-[14px] text-[#475066] mt-1.5 leading-relaxed">
+                              {ev.summary}
+                            </p>
+
+                            {ev.commandOrPath && (
+                              <pre className="mt-2.5 bg-[#17213D] text-[#EDF5FF] rounded-xl px-3.5 py-2.5 text-xs font-mono overflow-x-auto">
+                                {ev.commandOrPath}
+                              </pre>
+                            )}
+
+                            <div className="mt-2.5 flex items-center justify-between">
+                              <span className="text-xs font-mono text-[#4338CA] font-semibold">
+                                +{ev.riskContribution} risk pts
+                                {ev.mitreTechniqueId ? ` · ${ev.mitreTechniqueId}` : ''}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedEvents((prev) => ({
+                                    ...prev,
+                                    [ev.id]: !prev[ev.id],
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#475066] hover:text-[#4338CA] cursor-pointer"
+                              >
+                                <span>{isExpanded ? 'Hide technical payload' : 'Technical details'}</span>
+                                {isExpanded ? (
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+
+                            {isExpanded && (
+                              <div className="mt-3 pt-3 border-t border-[#E3E0D6] space-y-2 animate-view-enter">
+                                {ev.behaviourIndicators.length > 0 && (
+                                  <div className="text-xs text-[#17213D]">
+                                    <span className="font-semibold text-[#6C7489]">Indicators: </span>
+                                    {ev.behaviourIndicators.join(' · ')}
+                                  </div>
+                                )}
+                                <pre className="text-[11px] font-mono bg-white border border-[#E3E0D6] rounded-xl p-3 overflow-x-auto text-[#17213D]">
+                                  {JSON.stringify(ev.rawPayload, null, 2)}
+                                </pre>
+                              </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ol>
                 </section>
 
-                <section className="lg:col-span-5 bg-white border border-[#E7E4DA] rounded-2xl p-6 space-y-4">
+                <section className="lg:col-span-5 trapnet-card rounded-3xl p-6 space-y-4">
                   <div>
-                    <h3 className="font-display text-[18px] font-semibold text-[#20243A]">
+                    <h3 className="font-display text-[20px] font-bold text-[#17213D]">
                       MITRE ATT&amp;CK Mapping
                     </h3>
-                    <p className="text-xs text-[#858A98] mt-0.5">
+                    <p className="text-sm text-[#6C7489] mt-0.5">
                       Techniques mapped strictly where supporting decoy evidence exists.
                     </p>
                   </div>
 
                   {detail.session.mitreTechniques.length === 0 ? (
-                    <div className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl p-4 text-xs text-[#555B6C] flex items-start gap-2">
-                      <Info className="w-4 h-4 text-[#858A98] shrink-0 mt-0.5" />
+                    <div className="bg-[#F7F6F1] border border-[#E3E0D6] rounded-2xl p-4 text-sm text-[#475066] flex items-start gap-2.5">
+                      <Info className="w-4 h-4 text-[#6C7489] shrink-0 mt-0.5" />
                       <span>
                         Insufficient supporting evidence to map a confirmed ATT&amp;CK technique for this session yet.
                       </span>
@@ -544,20 +630,20 @@ export function InvestigationsPage({
                       {detail.session.mitreTechniques.map((m) => (
                         <div
                           key={m.techniqueId}
-                          className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl p-4 space-y-1.5"
+                          className="bg-gradient-to-br from-[#F0EDFF]/70 to-[#EDF5FF]/70 border border-[#DCD4FF] rounded-2xl p-4 space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-bold text-[#4135C8]">
+                            <span className="font-mono text-xs font-extrabold text-white bg-[#4338CA] px-2.5 py-0.5 rounded-lg">
                               {m.techniqueId}
                             </span>
-                            <span className="text-xs font-medium text-[#555B6C]">{m.tactic}</span>
+                            <span className="text-xs font-bold text-[#4338CA]">{m.tactic}</span>
                           </div>
-                          <div className="text-sm font-semibold text-[#20243A]">
+                          <div className="font-display text-[16px] font-bold text-[#17213D]">
                             {m.techniqueName}
                           </div>
-                          <p className="text-xs text-[#555B6C]">{m.description}</p>
-                          <p className="text-xs text-[#20243A] pt-1 border-t border-[#E7E4DA]">
-                            <strong>Evidence:</strong> {m.evidenceSummary}
+                          <p className="text-xs text-[#475066] leading-relaxed">{m.description}</p>
+                          <p className="text-xs text-[#17213D] pt-2 border-t border-[#DCD4FF]">
+                            <strong>Observed Evidence:</strong> {m.evidenceSummary}
                           </p>
                         </div>
                       ))}
@@ -567,10 +653,10 @@ export function InvestigationsPage({
               </div>
 
               {/* Analyst Notes */}
-              <section className="bg-white border border-[#E7E4DA] rounded-2xl p-6 space-y-4">
+              <section className="trapnet-card rounded-3xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#4135C8]" aria-hidden="true" />
-                  <h3 className="font-display text-[18px] font-semibold text-[#20243A]">
+                  <FileText className="w-5 h-5 text-[#4338CA]" aria-hidden="true" />
+                  <h3 className="font-display text-[20px] font-bold text-[#17213D]">
                     Analyst Investigation Notes
                   </h3>
                 </div>
@@ -581,35 +667,35 @@ export function InvestigationsPage({
                     value={noteInput}
                     onChange={(e) => setNoteInput(e.target.value)}
                     placeholder="Record analyst observations, containment context, or escalation findings..."
-                    className="flex-1 px-4 py-2.5 text-sm bg-[#F8F7F2] border border-[#DCD8CC] rounded-xl text-[#20243A] focus:outline-none focus:border-[#4135C8] focus:bg-white"
+                    className="flex-1 px-4 py-3 text-[15px] bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white"
                   />
                   <button
                     type="submit"
                     disabled={actionBusy || !noteInput.trim()}
-                    className="px-5 py-2.5 text-sm font-semibold text-white bg-[#4135C8] hover:bg-[#5849D6] disabled:opacity-50 rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-5 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#4338CA] to-[#7357ED] hover:opacity-95 disabled:opacity-50 rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Add Note
                   </button>
                 </form>
 
                 {detail.notes.length === 0 ? (
-                  <p className="text-xs text-[#858A98]">No analyst notes recorded for this session yet.</p>
+                  <p className="text-sm text-[#6C7489]">No analyst notes recorded for this session yet.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {detail.notes.map((n) => (
                       <div
                         key={n.id}
-                        className="bg-[#F8F7F2] border border-[#E7E4DA] rounded-xl p-4 text-sm"
+                        className="bg-[#F7F6F1] border border-[#E3E0D6] rounded-2xl p-4 text-[15px]"
                       >
-                        <div className="flex items-center justify-between text-xs text-[#858A98]">
-                          <span className="font-semibold text-[#20243A]">
+                        <div className="flex items-center justify-between text-xs text-[#6C7489]">
+                          <span className="font-bold text-[#17213D]">
                             {n.authorName} ({n.authorEmail})
                           </span>
                           <span className="font-mono tabular-nums">
                             {formatDateTime(n.createdAt)}
                           </span>
                         </div>
-                        <p className="text-[#20243A] mt-1.5">{n.note}</p>
+                        <p className="text-[#17213D] mt-1.5">{n.note}</p>
                       </div>
                     ))}
                   </div>

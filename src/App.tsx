@@ -247,6 +247,8 @@ export default function App() {
         {socSection === 'overview' && (
           <OverviewPage
             data={overview}
+            honeypots={honeypots}
+            wsConnected={wsConnected}
             loading={overviewLoading}
             error={overviewError}
             demoStatus={demoStatus}
