@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  trapnet-core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trapnet-core
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - TRAPNET_DB_PATH=/app/data/trapnet.db
+      - TRAPNET_SESSION_SECRET=${TRAPNET_SESSION_SECRET:-change-me-in-production}
+      - TRAPNET_INGEST_KEY=${TRAPNET_INGEST_KEY:-change-me-ingest-key}
+      - TRAPNET_ADMIN_PASSWORD=${TRAPNET_ADMIN_PASSWORD:-}
+    volumes:
+      - trapnet_data:/app/data
+    networks:
+      - trapnet_soc_net
+    restart: unless-stopped
+
+  # Isolated Cowrie SSH/Telnet Honeypot Container
+  # Runs on an air-gapped DMZ bridge with no access to production databases
+  cowrie-honeypot:
+    image: cowrie/cowrie:latest
+    container_name: trapnet-cowrie-sensor
+    ports:
+      - "2222:2222"
+      - "2223:2223"
+    volumes:
+      - ./honeypots/cowrie/cowrie.cfg:/cowrie/cowrie-git/etc/cowrie.cfg:ro
+      - cowrie_logs:/cowrie/cowrie-git/var/log/cowrie
+    read_only: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - trapnet_dmz_isolated
+    restart: unless-stopped
+
+networks:
+  trapnet_soc_net:
+    driver: bridge
+  trapnet_dmz_isolated:
+    driver: bridge
+    internal: true
+
+volumes:
+  trapnet_data:
+  cowrie_logs:
