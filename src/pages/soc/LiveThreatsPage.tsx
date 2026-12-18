@@ -36,20 +36,20 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
   return (
     <div className="space-y-6 animate-view-enter">
       <div>
-        <p className="text-xs font-bold tracking-wider uppercase text-[#4338CA] mb-1">
+        <p className="text-xs font-bold tracking-wider uppercase text-[#3E46B3] mb-1">
           Real-Time WebSocket Telemetry Stream
         </p>
-        <h1 className="font-display text-[34px] sm:text-[40px] font-extrabold tracking-tight text-[#17213D] leading-tight">
+        <h1 className="font-display text-[34px] sm:text-[40px] font-extrabold tracking-tight text-[#1F2430] leading-tight">
           Live Threat Intelligence
         </h1>
-        <p className="text-[16px] text-[#475066] mt-1.5">
+        <p className="text-[16px] text-[#4F5666] mt-1.5">
           Normalized decoy interactions updated automatically with source attribution and risk contribution.
         </p>
       </div>
 
       {/* Filters & Search */}
       <div className="trapnet-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F7F6F1] rounded-xl">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFE9DD] rounded-xl">
           {(['all', 'critical', 'high', 'medium', 'low'] as const).map((sev) => (
             <button
               key={sev}
@@ -57,8 +57,8 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
               onClick={() => setSeverityFilter(sev)}
               className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 severityFilter === sev
-                  ? 'bg-white text-[#4338CA] shadow-xs'
-                  : 'text-[#475066] hover:text-[#17213D]'
+                  ? 'bg-[#FAF7F0] text-[#3E46B3] shadow-xs'
+                  : 'text-[#4F5666] hover:text-[#1F2430]'
               }`}
             >
               {sev === 'all' ? 'All Events' : sev.charAt(0).toUpperCase() + sev.slice(1)}
@@ -67,7 +67,7 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-[#F7F6F1] rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-[#EFE9DD] rounded-xl">
             {(
               [
                 { id: 'all', label: 'All Sources' },
@@ -81,8 +81,8 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
                 onClick={() => setOriginFilter(opt.id)}
                 className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   originFilter === opt.id
-                    ? 'bg-white text-[#4338CA] shadow-xs'
-                    : 'text-[#475066] hover:text-[#17213D]'
+                    ? 'bg-[#FAF7F0] text-[#3E46B3] shadow-xs'
+                    : 'text-[#4F5666] hover:text-[#1F2430]'
                 }`}
               >
                 {opt.label}
@@ -92,7 +92,7 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
 
           <div className="relative min-w-[240px] flex-1 sm:flex-initial">
             <Search
-              className="w-4 h-4 text-[#6C7489] absolute left-3.5 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[#767D8D] absolute left-3.5 top-1/2 -translate-y-1/2"
               aria-hidden="true"
             />
             <input
@@ -100,7 +100,7 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search IP, session ID, command..."
-              className="w-full pl-9 pr-4 py-2 text-sm bg-[#F7F6F1] border border-[#D8D4C8] rounded-xl text-[#17213D] focus:outline-none focus:border-[#4338CA] focus:bg-white"
+              className="w-full pl-9 pr-4 py-2 text-sm bg-[#EFE9DD] border border-[#D8D0BE] rounded-xl text-[#1F2430] focus:outline-none focus:border-[#3E46B3] focus:bg-[#FAF7F0]"
             />
           </div>
         </div>
@@ -110,17 +110,17 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
       <div className="trapnet-card rounded-3xl overflow-hidden">
         {filteredEvents.length === 0 ? (
           <div className="py-20 px-6 text-center">
-            <p className="font-display text-lg font-bold text-[#17213D]">
+            <p className="font-display text-lg font-bold text-[#1F2430]">
               No matching events found
             </p>
-            <p className="text-[15px] text-[#475066] mt-1 max-w-md mx-auto">
-              Adjust your severity or search filters, or start Demo Simulation / probe a live decoy to observe real-time telemetry.
+            <p className="text-[15px] text-[#4F5666] mt-1 max-w-md mx-auto">
+              Adjust your severity or search filters, or open any dedicated trap link to trigger real-time detections.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-[#F7F6F1] border-b border-[#E3E0D6] text-xs font-bold text-[#6C7489]">
+              <thead className="bg-[#EFE9DD] border-b border-[#DED6C6] text-xs font-bold text-[#767D8D]">
                 <tr>
                   <th className="px-5 py-4">Severity</th>
                   <th className="px-5 py-4">Timestamp</th>
@@ -131,7 +131,7 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
                   <th className="px-5 py-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E3E0D6] text-[15px]">
+              <tbody className="divide-y divide-[#DED6C6] text-[15px]">
                 {filteredEvents.map((ev) => {
                   const isCrit = ev.severity === 'critical';
                   return (
@@ -140,34 +140,34 @@ export function LiveThreatsPage({ events, onOpenSession }: LiveThreatsPageProps)
                       onClick={() => setSelectedEventId(ev.id)}
                       className={`transition-colors cursor-pointer animate-event-enter ${
                         selectedEventId === ev.id
-                          ? 'bg-[#F0EDFF]/65'
+                          ? 'bg-[#ECEAF7]/75'
                           : isCrit
-                          ? 'bg-[#FDF0F0]/45 hover:bg-[#FDF0F0]/80'
-                          : 'hover:bg-[#F7F6F1]'
+                          ? 'bg-[#FAECEB]/55 hover:bg-[#FAECEB]/85'
+                          : 'hover:bg-[#EFE9DD]/70'
                       }`}
                     >
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <SeverityIndicator severity={ev.severity} />
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#475066] whitespace-nowrap tabular-nums">
+                      <td className="px-5 py-3.5 font-mono text-xs text-[#4F5666] whitespace-nowrap tabular-nums">
                         {formatDateTime(ev.timestamp)}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#17213D] whitespace-nowrap tabular-nums">
+                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#1F2430] whitespace-nowrap tabular-nums">
                         {ev.sourceIp}
-                        <span className="ml-2 font-sans text-[11px] font-semibold text-[#4338CA]">
+                        <span className="ml-2 font-sans text-[11px] font-semibold text-[#3E46B3]">
                           {ev.isSimulated ? 'Demo' : 'Real'}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-[#17213D] font-semibold whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-[#1F2430] font-semibold whitespace-nowrap">
                         {ev.eventCategory}
                       </td>
-                      <td className="px-5 py-3.5 text-[#475066] whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-[#4F5666] whitespace-nowrap">
                         {ev.honeypotName}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#475066] whitespace-nowrap">
+                      <td className="px-5 py-3.5 font-mono text-xs text-[#4F5666] whitespace-nowrap">
                         {ev.sessionId}
                       </td>
-                      <td className="px-5 py-3.5 text-xs font-semibold text-[#475066] capitalize whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-xs font-semibold text-[#4F5666] capitalize whitespace-nowrap">
                         {ev.eventStatus}
                       </td>
                     </tr>

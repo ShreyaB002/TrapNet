@@ -6,9 +6,9 @@ import {
   parseApiError,
   setAuthToken,
 } from './lib/api.ts';
-import { DecoyPortalPage } from './pages/DecoyPortalPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { TrapSandboxPage } from './pages/TrapSandboxPage.tsx';
 import { DeceptionNetworkPage } from './pages/soc/DeceptionNetworkPage.tsx';
 import { InvestigationsPage } from './pages/soc/InvestigationsPage.tsx';
 import { LiveThreatsPage } from './pages/soc/LiveThreatsPage.tsx';
@@ -24,10 +24,27 @@ import type {
   UserProfile,
 } from '../shared/types.ts';
 
-type AppView = 'landing' | 'login' | 'decoy-portal' | 'soc';
+type AppView = 'landing' | 'login' | 'trap' | 'soc';
+
+function resolveRouteFromLocation(): { view: AppView; trapId: string } {
+  if (typeof window === 'undefined') {
+    return { view: 'landing', trapId: 'hp-web-portal' };
+  }
+  const path = window.location.pathname || '/';
+  const trapMatch = path.match(/^\/trap\/([^/?#]+)/i);
+  if (trapMatch && trapMatch[1]) {
+    return { view: 'trap', trapId: decodeURIComponent(trapMatch[1]) };
+  }
+  if (/^\/decoy-portal\/?$/i.test(path)) {
+    return { view: 'trap', trapId: 'hp-web-portal' };
+  }
+  return { view: 'landing', trapId: 'hp-web-portal' };
+}
 
 export default function App() {
-  const [view, setView] = useState<AppView>('landing');
+  const initialRoute = resolveRouteFromLocation();
+  const [view, setView] = useState<AppView>(initialRoute.view);
+  const [activeTrapId, setActiveTrapId] = useState<string>(initialRoute.trapId);
   const [socSection, setSocSection] = useState<SocSection>('overview');
 
   const [token, setToken] = useState<string | null>(null);
@@ -42,6 +59,7 @@ export default function App() {
   const [events, setEvents] = useState<ThreatEvent[]>([]);
   const [sessions, setSessions] = useState<ThreatSession[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [liveTrapAlert, setLiveTrapAlert] = useState<ThreatEvent | null>(null);
 
   const [analytics, setAnalytics] = useState<SecurityInsightsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -55,43 +73,96 @@ export default function App() {
     realEvents: 0,
   });
 
-  const refreshCoreSocData = useCallback(async () => {
-    if (!token) return;
-    setOverviewLoading(true);
-    setOverviewError(null);
-    try {
-      const [ovRes, hpRes, evRes, sessRes, demoRes] = await Promise.all([
-        api.getOverview(),
-        api.getHoneypots(),
-        api.getEvents(),
-        api.getSessions(),
-        api.getDemoStatus(),
-      ]);
-      setOverview(ovRes);
-      setHoneypots(hpRes.honeypots);
-      setEvents(evRes.events);
-      setSessions(sessRes.sessions);
-      setDemoStatus(demoRes);
-    } catch (err) {
-      setOverviewError(parseApiError(err, 'Failed to load SOC telemetry.'));
-    } finally {
-      setOverviewLoading(false);
+  const navigateTo = useCallback((nextView: AppView, trapId?: string) => {
+    if (nextView === 'trap') {
+      const targetTrap = trapId || 'hp-web-portal';
+      setActiveTrapId(targetTrap);
+      setView('trap');
+      if (typeof window !== 'undefined') {
+        const nextUrl = `/trap/${encodeURIComponent(targetTrap)}`;
+        if (window.location.pathname !== nextUrl) {
+          window.history.pushState({ view: 'trap', trapId: targetTrap }, '', nextUrl);
+        }
+      }
+      return;
     }
-  }, [token]);
 
-  const refreshAnalytics = useCallback(async () => {
-    if (!token) return;
-    setAnalyticsLoading(true);
-    setAnalyticsError(null);
-    try {
-      const res = await api.getAnalytics();
-      setAnalytics(res);
-    } catch (err) {
-      setAnalyticsError(parseApiError(err));
-    } finally {
-      setAnalyticsLoading(false);
+    setView(nextView);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({ view: nextView }, '', '/');
     }
-  }, [token]);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    function onPopState() {
+      const route = resolveRouteFromLocation();
+      if (route.view === 'trap') {
+        setActiveTrapId(route.trapId);
+        setView('trap');
+      } else {
+        setView(token && user ? 'soc' : 'landing');
+      }
+    }
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [token, user]);
+
+  const refreshCoreSocData = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!token) return;
+      if (!options?.silent) {
+        setOverviewLoading(true);
+        setOverviewError(null);
+      }
+      try {
+        const [ovRes, hpRes, evRes, sessRes, demoRes] = await Promise.all([
+          api.getOverview(),
+          api.getHoneypots(),
+          api.getEvents(),
+          api.getSessions(),
+          api.getDemoStatus(),
+        ]);
+        setOverview(ovRes);
+        setHoneypots(hpRes.honeypots);
+        setEvents(evRes.events);
+        setSessions(sessRes.sessions);
+        setDemoStatus(demoRes);
+      } catch (err) {
+        if (!options?.silent) {
+          setOverviewError(parseApiError(err, 'Failed to load SOC telemetry.'));
+        }
+      } finally {
+        if (!options?.silent) {
+          setOverviewLoading(false);
+        }
+      }
+    },
+    [token]
+  );
+
+  const refreshAnalytics = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!token) return;
+      if (!options?.silent) {
+        setAnalyticsLoading(true);
+        setAnalyticsError(null);
+      }
+      try {
+        const res = await api.getAnalytics();
+        setAnalytics(res);
+      } catch (err) {
+        if (!options?.silent) {
+          setAnalyticsError(parseApiError(err));
+        }
+      } finally {
+        if (!options?.silent) {
+          setAnalyticsLoading(false);
+        }
+      }
+    },
+    [token]
+  );
 
   useEffect(() => {
     if (view === 'soc' && token) {
@@ -104,6 +175,44 @@ export default function App() {
       refreshAnalytics();
     }
   }, [view, token, socSection, refreshAnalytics]);
+
+  // Keep SOC Console synchronized immediately when returning from another trap tab
+  useEffect(() => {
+    if (view !== 'soc' || !token || typeof document === 'undefined') return;
+
+    const syncOnReturn = () => {
+      if (document.visibilityState === 'visible') {
+        refreshCoreSocData({ silent: true });
+        if (socSection === 'security-insights') {
+          refreshAnalytics({ silent: true });
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', syncOnReturn);
+    window.addEventListener('focus', syncOnReturn);
+
+    return () => {
+      document.removeEventListener('visibilitychange', syncOnReturn);
+      window.removeEventListener('focus', syncOnReturn);
+    };
+  }, [view, token, socSection, refreshCoreSocData, refreshAnalytics]);
+
+  // Fallback silent sync whenever WebSocket is reconnecting or newly established
+  useEffect(() => {
+    if (view !== 'soc' || !token) return;
+    if (wsConnected) {
+      refreshCoreSocData({ silent: true });
+      return;
+    }
+    const timer = window.setInterval(() => {
+      refreshCoreSocData({ silent: true });
+      if (socSection === 'security-insights') {
+        refreshAnalytics({ silent: true });
+      }
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [view, token, wsConnected, socSection, refreshCoreSocData, refreshAnalytics]);
 
   // Real-time WebSocket stream for live updates without page refresh
   useEffect(() => {
@@ -131,6 +240,9 @@ export default function App() {
               (a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
             );
           });
+          if (!event.isSimulated) {
+            setLiveTrapAlert(event);
+          }
           // Refresh aggregated overview metrics, honeypot counts & insights silently
           api.getOverview().then(setOverview).catch(() => {});
           api.getHoneypots().then((r) => setHoneypots(r.honeypots)).catch(() => {});
@@ -151,9 +263,10 @@ export default function App() {
         } else if (msg.type === 'demo:status') {
           setDemoStatus(msg.payload);
         } else if (msg.type === 'demo:reset') {
-          refreshCoreSocData();
+          setLiveTrapAlert(null);
+          refreshCoreSocData({ silent: true });
           if (socSection === 'security-insights') {
-            refreshAnalytics();
+            refreshAnalytics({ silent: true });
           }
         }
       },
@@ -170,7 +283,7 @@ export default function App() {
     setToken(newToken);
     setUser(newUser);
     setSocSection('overview');
-    setView('soc');
+    navigateTo('soc');
   }
 
   async function handleLogout() {
@@ -185,7 +298,8 @@ export default function App() {
     setOverview(null);
     setEvents([]);
     setSessions([]);
-    setView('landing');
+    setLiveTrapAlert(null);
+    navigateTo('landing');
   }
 
   function handleOpenSession(sessionId: string) {
@@ -193,10 +307,11 @@ export default function App() {
     setSocSection('investigations');
   }
 
-  if (view === 'decoy-portal') {
+  if (view === 'trap') {
     return (
-      <DecoyPortalPage
-        onBack={() => setView(token && user ? 'soc' : 'landing')}
+      <TrapSandboxPage
+        trapId={activeTrapId}
+        onBack={() => navigateTo(token && user ? 'soc' : 'landing')}
       />
     );
   }
@@ -205,7 +320,7 @@ export default function App() {
     return (
       <LoginPage
         onSuccess={handleAuthSuccess}
-        onBackToLanding={() => setView('landing')}
+        onBackToLanding={() => navigateTo('landing')}
       />
     );
   }
@@ -216,8 +331,15 @@ export default function App() {
         activeSection={socSection}
         onSelectSection={setSocSection}
         user={user}
+        honeypots={honeypots}
         wsConnected={wsConnected}
         demoStatus={demoStatus}
+        liveTrapAlert={liveTrapAlert}
+        onDismissLiveTrapAlert={() => setLiveTrapAlert(null)}
+        onInvestigateAlertSession={(sessionId) => {
+          setLiveTrapAlert(null);
+          handleOpenSession(sessionId);
+        }}
         onStartDemo={async () => {
           const st = await api.startDemo();
           setDemoStatus(st);
@@ -241,7 +363,7 @@ export default function App() {
             await refreshAnalytics();
           }
         }}
-        onOpenDecoyPortal={() => setView('decoy-portal')}
+        onOpenTrap={(trapId) => navigateTo('trap', trapId)}
         onLogout={handleLogout}
       >
         {socSection === 'overview' && (
@@ -251,16 +373,10 @@ export default function App() {
             wsConnected={wsConnected}
             loading={overviewLoading}
             error={overviewError}
-            demoStatus={demoStatus}
-            onStartDemo={async () => {
-              const st = await api.startDemo();
-              setDemoStatus(st);
-              await refreshCoreSocData();
-            }}
             onInjectBurst={async () => {
               const res = await api.injectDemoBurst();
               setDemoStatus(res.status);
-              await refreshCoreSocData();
+              await refreshCoreSocData({ silent: true });
             }}
             onOpenSession={handleOpenSession}
             onOpenLiveThreats={() => setSocSection('live-threats')}
@@ -272,7 +388,7 @@ export default function App() {
             honeypots={honeypots}
             user={user}
             onRefresh={refreshCoreSocData}
-            onOpenDecoyPortal={() => setView('decoy-portal')}
+            onOpenTrap={(trapId) => navigateTo('trap', trapId)}
           />
         )}
 
@@ -309,8 +425,8 @@ export default function App() {
 
   return (
     <LandingPage
-      onLaunchConsole={() => setView(token && user ? 'soc' : 'login')}
-      onOpenDecoyPortal={() => setView('decoy-portal')}
+      onLaunchConsole={() => navigateTo(token && user ? 'soc' : 'login')}
+      onOpenTrap={(trapId) => navigateTo('trap', trapId)}
     />
   );
 }

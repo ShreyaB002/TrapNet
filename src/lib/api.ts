@@ -7,6 +7,7 @@ import type {
   HoneypotType,
   InvestigationNote,
   InvestigationStatus,
+  PublicTrapInfo,
   SecurityInsightsData,
   ThreatEvent,
   ThreatSession,
@@ -72,7 +73,7 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
 
 export const api = {
   authStatus: () =>
-    apiFetch<{ initialized: boolean; envAdminConfigured: boolean }>('/api/auth/status'),
+    apiFetch<{ initialized: boolean; claimed: boolean; envAdminConfigured: boolean }>('/api/auth/status'),
 
   bootstrapAdmin: (payload: {
     adminEmail: string;
@@ -250,6 +251,56 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  getPublicTrap: (trapId: string) =>
+    apiFetch<{ trap: PublicTrapInfo }>(`/api/traps/${encodeURIComponent(trapId)}`),
+
+  interactWithTrap: async (
+    trapId: string,
+    payload: Record<string, unknown>
+  ): Promise<{
+    captured?: boolean;
+    authenticated?: boolean;
+    eventId?: string;
+    sessionId?: string;
+    banner?: string;
+    message?: string;
+    output?: string;
+    decoyResponse?: string;
+    registers?: Record<string, number>;
+    plcUnit?: number;
+    status?: string;
+  }> => {
+    const res = await fetch(`/api/traps/${encodeURIComponent(trapId)}/interact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    } catch {
+      parsed = { error: text };
+    }
+    // 401/403 with captured:true are intentional deceptive responses from SSH/Web traps
+    if (!res.ok && !parsed.captured) {
+      throw new Error(parseApiError(parsed, `HTTP ${res.status}: Trap interaction failed.`));
+    }
+    return parsed as {
+      captured?: boolean;
+      authenticated?: boolean;
+      eventId?: string;
+      sessionId?: string;
+      banner?: string;
+      message?: string;
+      output?: string;
+      decoyResponse?: string;
+      registers?: Record<string, number>;
+      plcUnit?: number;
+      status?: string;
+    };
+  },
 };
 
 export function connectTrapNetSocket(

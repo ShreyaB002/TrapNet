@@ -159,8 +159,12 @@ export function bootstrapEnvAdminIfConfigured(): void {
     return;
   }
   const existingAdmin = db
-    .prepare("SELECT id FROM users WHERE email = 'admin@trapnet.local'")
-    .get() as { id: string } | undefined;
+    .prepare("SELECT id, last_login FROM users WHERE email = 'admin@trapnet.local'")
+    .get() as { id: string; last_login: string | null } | undefined;
+
+  if (existingAdmin && existingAdmin.last_login) {
+    return;
+  }
 
   const { hash, salt } = hashPassword(envAdminPass);
   const now = new Date().toISOString();
@@ -180,7 +184,6 @@ export function bootstrapEnvAdminIfConfigured(): void {
       ipAddress: '127.0.0.1',
     });
   } else {
-    // Environment secret overrides stored fallback hash per security policy
     db.prepare('UPDATE users SET password_hash = ?, salt = ? WHERE id = ?').run(
       hash,
       salt,
@@ -191,5 +194,12 @@ export function bootstrapEnvAdminIfConfigured(): void {
 
 export function hasAnyUsers(): boolean {
   const row = db.prepare('SELECT COUNT(*) as cnt FROM users').get() as { cnt: number };
+  return row.cnt > 0;
+}
+
+export function hasAnyClaimedUser(): boolean {
+  const row = db
+    .prepare('SELECT COUNT(*) as cnt FROM users WHERE last_login IS NOT NULL')
+    .get() as { cnt: number };
   return row.cnt > 0;
 }

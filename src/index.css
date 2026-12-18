@@ -5,34 +5,36 @@
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-ivory: #F7F6F1;
-  --color-lavender-bg: #F0EDFF;
-  --color-sky-bg: #EDF5FF;
+  --color-cream: #F4EFE6;
+  --color-alabaster: #FAF7F0;
+  --color-oat: #EFE9DD;
+  --color-stone: #DED6C6;
 
-  --color-indigo-brand: #4338CA;
-  --color-violet-brand: #7357ED;
-  --color-cyan-brand: #16B8D4;
-  --color-navy-ink: #17213D;
+  --color-indigo-brand: #3E46B3;
+  --color-iris-brand: #5A54CC;
+  --color-teal-brand: #1B7F88;
+  --color-ink-charcoal: #1F2430;
 
-  --color-aqua-soft: #61D8D0;
-  --color-purple-soft: #DCD4FF;
-  --color-mint-soft: #CFF2DF;
-  --color-orange-warm: #FFB66D;
+  --color-lavender-mist: #ECEAF7;
+  --color-sage-mist: #E6F2EC;
+  --color-sky-mist: #E7F1F6;
+  --color-amber-mist: #FBF1E1;
+  --color-rose-mist: #FAECEB;
 
-  --color-slate-body: #475066;
-  --color-slate-muted: #6C7489;
+  --color-slate-body: #4F5666;
+  --color-slate-muted: #767D8D;
 
-  --color-sev-critical: #E5484D;
-  --color-sev-high: #F08A45;
-  --color-sev-medium: #E6B84C;
-  --color-sev-low: #36A77C;
+  --color-sev-critical: #C9444A;
+  --color-sev-high: #D17638;
+  --color-sev-medium: #B58926;
+  --color-sev-low: #2E8A68;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #F7F6F1;
-    color: #17213D;
+    background-color: #F4EFE6;
+    color: #1F2430;
     font-size: 16px;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
@@ -88,25 +90,25 @@
 }
 
 .animate-view-enter {
-  animation: trapnetFadeSlide 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: trapnetFadeSlide 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-event-enter {
-  animation: trapnetEventSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: trapnetEventSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-shield-float {
-  animation: trapnetShieldFloat 3.2s ease-in-out infinite;
+  animation: trapnetShieldFloat 3.4s ease-in-out infinite;
 }
 
 .animate-orbit-slow {
-  animation: trapnetOrbitSpin 12s linear infinite;
+  animation: trapnetOrbitSpin 14s linear infinite;
 }
 
 .trapnet-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E3E0D6;
-  box-shadow: 0 4px 18px rgba(23, 33, 61, 0.04);
+  background-color: #FAF7F0;
+  border: 1px solid #DED6C6;
+  box-shadow: 0 4px 18px rgba(31, 36, 48, 0.04);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 180ms ease;
@@ -114,8 +116,8 @@
 
 .trapnet-card-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(23, 33, 61, 0.08);
-  border-color: #C7BFF9;
+  box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+  border-color: #C4BCE6;
 }
 
 @media (prefers-reduced-motion: reduce) {

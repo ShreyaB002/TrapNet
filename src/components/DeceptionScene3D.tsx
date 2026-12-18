@@ -40,10 +40,10 @@ function createFloorGridTexture(maxAnisotropy: number): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#F5F3EC';
+  ctx.fillStyle = '#F2EDE3';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#E2DED2';
+  ctx.strokeStyle = '#DDD5C5';
   ctx.lineWidth = 2;
   const step = 64;
   for (let i = 0; i <= 512; i += step) {
@@ -58,7 +58,7 @@ function createFloorGridTexture(maxAnisotropy: number): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  ctx.strokeStyle = '#ECE9DF';
+  ctx.strokeStyle = '#E8E2D5';
   ctx.lineWidth = 1;
   for (let i = 32; i < 512; i += step) {
     ctx.beginPath();
@@ -183,8 +183,8 @@ export function DeceptionScene3D({
     const disposables: { dispose: () => void }[] = [];
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#F7F6F1');
-    scene.fog = new THREE.Fog('#F7F6F1', 18, 44);
+    scene.background = new THREE.Color('#F4EFE6');
+    scene.fog = new THREE.Fog('#F4EFE6', 18, 44);
 
     const width = container.clientWidth || 960;
     const height = container.clientHeight || 500;
@@ -240,10 +240,10 @@ export function DeceptionScene3D({
     });
 
     // Three-point studio lighting rig
-    const hemiLight = new THREE.HemisphereLight('#EDF5FF', '#E5DFD0', 0.82);
+    const hemiLight = new THREE.HemisphereLight('#FAF7F0', '#E5DFD0', 0.85);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#FFF5E8', 1.65);
+    const keyLight = new THREE.DirectionalLight('#FFF7EB', 1.55);
     keyLight.position.set(8, 12, 7);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.width = 1024;
@@ -258,7 +258,7 @@ export function DeceptionScene3D({
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#16B8D4', 0.78);
+    const rimLight = new THREE.DirectionalLight('#1B7F88', 0.68);
     rimLight.position.set(-9, 6, -7);
     scene.add(rimLight);
 
@@ -293,25 +293,25 @@ export function DeceptionScene3D({
 
     // Shared PBR materials with calibrated roughness/metalness contrast
     const brushedMetalMat = new THREE.MeshPhysicalMaterial({
-      color: '#D8DFEC',
-      metalness: 0.88,
-      roughness: 0.22,
+      color: '#D9DFEA',
+      metalness: 0.85,
+      roughness: 0.24,
       clearcoat: 0.35,
     });
     const darkChassisMat = new THREE.MeshStandardMaterial({
-      color: '#17213D',
-      metalness: 0.38,
-      roughness: 0.54,
+      color: '#1F2430',
+      metalness: 0.35,
+      roughness: 0.56,
     });
     const indigoArmorMat = new THREE.MeshPhysicalMaterial({
-      color: '#4338CA',
-      metalness: 0.48,
-      roughness: 0.26,
-      clearcoat: 0.75,
+      color: '#3E46B3',
+      metalness: 0.45,
+      roughness: 0.28,
+      clearcoat: 0.7,
     });
     const creamPlinthMat = new THREE.MeshStandardMaterial({
-      color: '#EAE7DC',
-      metalness: 0.08,
+      color: '#EAE3D4',
+      metalness: 0.06,
       roughness: 0.78,
     });
     const containmentGlassMat = new THREE.MeshPhysicalMaterial({
@@ -773,30 +773,30 @@ export function DeceptionScene3D({
 
   return (
     <div
-      className={`relative w-full ${heightClass} bg-[#F8F7F2] border border-[#E7E4DA] rounded-3xl overflow-hidden select-none`}
+      className={`relative w-full ${heightClass} bg-[#F4EFE6] border border-[#DED6C6] rounded-3xl overflow-hidden select-none`}
     >
       {/* Dedicated isolated WebGL mount container */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {/* Minimal Top-Left Scene Title */}
       <div className="absolute top-4 left-4 pointer-events-none">
-        <div className="bg-white/95 border border-[#E7E4DA] rounded-xl px-3.5 py-2 shadow-xs">
-          <div className="text-xs font-semibold text-[#20243A]">
+        <div className="bg-[#FAF7F0] border border-[#DED6C6] rounded-xl px-3.5 py-2 shadow-xs">
+          <div className="text-xs font-semibold text-[#1F2430]">
             Interactive 3D Deception Sandbox
           </div>
-          <div className="text-[11px] text-[#555B6C]">
+          <div className="text-[11px] text-[#4F5666]">
             Drag to orbit · Scroll to zoom · Click a decoy rack to inspect
           </div>
         </div>
       </div>
 
       {contextLost && (
-        <div className="absolute inset-0 bg-[#F5F3EC] flex items-center justify-center p-6 text-center">
+        <div className="absolute inset-0 bg-[#F4EFE6] flex items-center justify-center p-6 text-center">
           <div className="max-w-sm">
-            <p className="font-display font-semibold text-[#20243A]">
+            <p className="font-display font-semibold text-[#1F2430]">
               3D Viewport Paused
             </p>
-            <p className="text-xs text-[#555B6C] mt-1">
+            <p className="text-xs text-[#4F5666] mt-1">
               WebGL context was interrupted by the browser and will restore automatically.
             </p>
           </div>
@@ -813,7 +813,7 @@ export function DeceptionScene3D({
           <button
             type="button"
             onClick={() => setControlsCollapsed((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold text-[#20243A] bg-white border border-[#DCD8CC] rounded-lg shadow-xs hover:bg-[#F5F3EC] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold text-[#1F2430] bg-[#FAF7F0] border border-[#DED6C6] rounded-lg shadow-xs hover:bg-[#EFE9DD] cursor-pointer"
           >
             {controlsCollapsed ? (
               <>
@@ -829,9 +829,9 @@ export function DeceptionScene3D({
           </button>
         </div>
 
-        <div className="bg-white border border-[#E7E4DA] rounded-2xl px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-[#FAF7F0] border border-[#DED6C6] rounded-2xl px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-4">
           {/* Camera Presets */}
-          <div className="flex items-center gap-1 p-1 bg-[#F5F3EC] rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-[#EFE9DD] rounded-xl">
             {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((pid) => (
               <button
                 key={pid}
@@ -839,8 +839,8 @@ export function DeceptionScene3D({
                 onClick={() => selectCameraPreset(pid)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activePreset === pid
-                    ? 'bg-white text-[#4135C8] font-semibold shadow-xs'
-                    : 'text-[#555B6C] hover:text-[#20243A]'
+                    ? 'bg-[#FAF7F0] text-[#3E46B3] font-semibold shadow-xs'
+                    : 'text-[#4F5666] hover:text-[#1F2430]'
                 }`}
               >
                 {CAMERA_PRESETS[pid].label}
@@ -850,8 +850,8 @@ export function DeceptionScene3D({
 
           {/* Exploded Containment Slider */}
           <div className="flex items-center gap-2.5 min-w-[190px]">
-            <Layers className="w-4 h-4 text-[#4135C8] shrink-0" aria-hidden="true" />
-            <label htmlFor="explode-slider" className="text-xs font-medium text-[#555B6C] whitespace-nowrap">
+            <Layers className="w-4 h-4 text-[#3E46B3] shrink-0" aria-hidden="true" />
+            <label htmlFor="explode-slider" className="text-xs font-medium text-[#4F5666] whitespace-nowrap">
               Isolation Layer
             </label>
             <input
@@ -862,18 +862,18 @@ export function DeceptionScene3D({
               step={0.01}
               value={explodeFactor}
               onChange={(e) => setExplodeFactor(Number(e.target.value))}
-              className="w-24 accent-[#4135C8] cursor-pointer"
+              className="w-24 accent-[#3E46B3] cursor-pointer"
             />
           </div>
 
           {/* Selected Node Info / Reset */}
           <div className="flex items-center gap-3 text-xs">
             {selectedNodeInfo ? (
-              <span className="text-[#20243A] font-medium whitespace-nowrap tabular-nums">
+              <span className="text-[#1F2430] font-medium whitespace-nowrap tabular-nums">
                 {selectedNodeInfo.name} ({selectedNodeInfo.protocol})
               </span>
             ) : (
-              <span className="text-[#858A98] whitespace-nowrap">
+              <span className="text-[#767D8D] whitespace-nowrap">
                 Core Vault Isolated · 4 Decoy Nodes
               </span>
             )}
@@ -885,7 +885,7 @@ export function DeceptionScene3D({
                 selectCameraPreset('overview');
               }}
               title="Reset 3D camera and isolation layer"
-              className="p-1.5 rounded-lg text-[#555B6C] hover:bg-[#F5F3EC] hover:text-[#20243A] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#4F5666] hover:bg-[#EFE9DD] hover:text-[#1F2430] cursor-pointer"
               aria-label="Reset 3D view"
             >
               <RotateCcw className="w-3.5 h-3.5" />

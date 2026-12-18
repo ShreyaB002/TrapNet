@@ -2,6 +2,7 @@ import express from 'express';
 import {
   bootstrapEnvAdminIfConfigured,
   createSessionToken,
+  hasAnyClaimedUser,
   hasAnyUsers,
   hashPassword,
   rateLimit,
@@ -73,10 +74,14 @@ export function createApiRouter(broadcast: GlobalBroadcaster): express.Router {
 
   function clientIp(req: express.Request): string {
     const fwd = req.headers['x-forwarded-for'];
-    if (typeof fwd === 'string' && fwd.trim()) {
-      return fwd.split(',')[0].trim();
+    let raw =
+      typeof fwd === 'string' && fwd.trim()
+        ? fwd.split(',')[0].trim()
+        : req.ip || req.socket.remoteAddress || '127.0.0.1';
+    if (raw.startsWith('::ffff:')) {
+      raw = raw.slice(7);
     }
-    return req.ip || req.socket.remoteAddress || '127.0.0.1';
+    return raw === '::1' ? '127.0.0.1' : raw;
   }
 
   // Health
@@ -84,17 +89,18 @@ export function createApiRouter(broadcast: GlobalBroadcaster): express.Router {
     res.json({ status: 'ok', service: 'trapnet-api', timestamp: new Date().toISOString() });
   });
 
-  // Auth Status (checks if first-run setup is needed)
+  // Auth Status (checks if first-run setup is needed or accounts are still unclaimed)
   router.get('/auth/status', (_req, res) => {
     res.json({
       initialized: hasAnyUsers(),
+      claimed: hasAnyClaimedUser(),
       envAdminConfigured: Boolean(process.env.TRAPNET_ADMIN_PASSWORD?.trim()),
     });
   });
 
-  // First-Run Bootstrap (only available when zero users exist & env passcode is not overriding)
+  // First-Run Bootstrap (available until at least one operator account is claimed via login/setup)
   router.post('/auth/bootstrap', rateLimit(10, 60_000), (req, res) => {
-    if (hasAnyUsers()) {
+    if (hasAnyUsers() && hasAnyClaimedUser()) {
       res.status(409).json({
         error: 'TrapNet operator accounts are already initialized. Please sign in with your credentials.',
       });
@@ -126,6 +132,7 @@ export function createApiRouter(broadcast: GlobalBroadcaster): express.Router {
     const adminId = `usr-admin-${Date.now().toString(36)}`;
 
     const tx = db.transaction(() => {
+      db.prepare('DELETE FROM users WHERE last_login IS NULL').run();
       db.prepare(
         `INSERT INTO users (id, email, name, role, password_hash, salt, created_at, last_login)
          VALUES (?, ?, ?, 'Administrator', ?, ?, ?, ?)`
@@ -1351,6 +1358,460 @@ export function createApiRouter(broadcast: GlobalBroadcaster): express.Router {
       });
     } catch (err) {
       res.status(503).json({ error: err instanceof Error ? err.message : 'SCADA decoy paused.' });
+    }
+  });
+
+  // Public Trap Metadata for Individual Decoy Links (/trap/:id)
+  router.get('/traps/:id', (req, res) => {
+    const row = db
+      .prepare(
+        `SELECT id, name, type, protocol, host, port, status, monitoring_enabled, isolation_network, description
+         FROM honeypots WHERE id = ?`
+      )
+      .get(req.params.id) as Record<string, unknown> | undefined;
+
+    if (!row) {
+      res.status(404).json({ error: 'Trap sensor not found.' });
+      return;
+    }
+
+    res.json({
+      trap: {
+        id: String(row.id),
+        name: String(row.name),
+        type: row.type as HoneypotType,
+        protocol: String(row.protocol),
+        host: String(row.host),
+        port: Number(row.port),
+        status: row.status as HoneypotStatus,
+        monitoringEnabled: Boolean(row.monitoring_enabled),
+        isolationNetwork: String(row.isolation_network),
+        description: String(row.description),
+      },
+    });
+  });
+
+  // Public Unified Real-Time Trap Interaction Endpoint (Records REAL non-simulated telemetry per specific trap ID)
+  router.post('/traps/:id/interact', rateLimit(90, 60_000), (req, res) => {
+    const row = db
+      .prepare('SELECT * FROM honeypots WHERE id = ?')
+      .get(req.params.id) as Record<string, unknown> | undefined;
+
+    if (!row) {
+      res.status(404).json({ error: 'Target trap not found.' });
+      return;
+    }
+
+    const trap = mapHoneypotRow(row);
+    const body = (req.body || {}) as Record<string, unknown>;
+    const ip = clientIp(req);
+    const sessionHint =
+      typeof body.sessionHint === 'string' && body.sessionHint.trim()
+        ? body.sessionHint.trim().slice(0, 64)
+        : undefined;
+
+    try {
+      // 1. Cowrie SSH & Cowrie Telnet Interactive Traps
+      if (trap.type === 'cowrie_ssh' || trap.type === 'cowrie_telnet') {
+        const mode = typeof body.mode === 'string' ? body.mode : 'command';
+        const isTelnet = trap.type === 'cowrie_telnet';
+
+        if (mode === 'connect') {
+          const result = processIncomingEvent({
+            honeypotId: trap.id,
+            sessionHint,
+            sourceIp: ip,
+            sourceCountry: 'Unknown',
+            sourceCity: 'Unknown',
+            geoVerified: false,
+            protocol: trap.protocol,
+            eventCategory: 'cowrie.session.connect',
+            summary: `${trap.name} received inbound ${trap.protocol} socket connection from ${ip}.`,
+            commandOrPath: `${trap.protocol} connect :${trap.port}`,
+            rawPayload: {
+              sensor: trap.name,
+              protocol: trap.protocol,
+              port: trap.port,
+              banner: isTelnet ? 'BusyBox v1.35.0 telnetd' : 'SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.6',
+              user_agent: req.headers['user-agent'] || 'unknown',
+              real_telemetry: true,
+            },
+            isSimulated: false,
+          });
+          res.status(201).json({
+            captured: true,
+            eventId: result.event.id,
+            sessionId: result.session.id,
+            banner: isTelnet
+              ? 'EdgeRouter-GW login:'
+              : 'OpenSSH_8.9p1 Ubuntu-3ubuntu0.6 — Authorized access monitored.',
+          });
+          return;
+        }
+
+        if (mode === 'auth') {
+          const username = String(body.username || 'root').trim().slice(0, 64) || 'root';
+          const passwordLen = Number(body.passwordLength || 0);
+          const attemptNumber = Number(body.attemptNumber || 1);
+          const forceAccept = Boolean(body.acceptDecoyAuth);
+          // Allow decoy shell entry on explicit decoy credential acceptance or after realistic brute-force try #3
+          const accepted =
+            forceAccept ||
+            (attemptNumber >= 3 && ['root', 'admin', 'ubuntu', 'operator', 'support'].includes(username.toLowerCase()));
+
+          const eventCategory = accepted ? 'cowrie.login.success' : 'cowrie.login.failed';
+          const summary = accepted
+            ? `${trap.name} accepted decoy credentials for "${username}" and opened isolated shell.`
+            : `${trap.name} recorded failed ${trap.protocol} authentication for user "${username}".`;
+
+          const result = processIncomingEvent({
+            honeypotId: trap.id,
+            sessionHint,
+            sourceIp: ip,
+            sourceCountry: 'Unknown',
+            sourceCity: 'Unknown',
+            geoVerified: false,
+            protocol: trap.protocol,
+            eventCategory,
+            summary,
+            commandOrPath: `${username} (${accepted ? 'decoy auth accepted' : 'auth failed'})`,
+            rawPayload: {
+              sensor: trap.name,
+              protocol: trap.protocol,
+              username,
+              password_length: passwordLen,
+              attempt: attemptNumber,
+              authenticated_into_sandbox: accepted,
+              real_telemetry: true,
+            },
+            isSimulated: false,
+          });
+
+          res.status(accepted ? 200 : 401).json({
+            captured: true,
+            authenticated: accepted,
+            eventId: result.event.id,
+            sessionId: result.session.id,
+            message: accepted
+              ? isTelnet
+                ? `Welcome to BusyBox v1.35.0 (EdgeRouter-DMZ). Sandbox shell active for ${username}.`
+                : `Welcome to Ubuntu 22.04.4 LTS (GNU/Linux 5.15.0-91-generic x86_64). Sandbox shell active.`
+              : 'Permission denied, please try again.',
+          });
+          return;
+        }
+
+        // Shell Command Execution inside isolated sandbox
+        const command = String(body.command || '').trim().slice(0, 400);
+        if (!command) {
+          res.status(400).json({ error: 'Command input is required.' });
+          return;
+        }
+        const lower = command.toLowerCase();
+        let eventCategory = 'cowrie.command.input';
+        if (/\b(wget|curl|tftp|scp|sftp|fetch)\b/.test(lower)) {
+          eventCategory = 'cowrie.command.file_download';
+        } else if (/\b(chmod \+x|bash -i|sh -c|nc -e|python -c|nohup|crontab|\/tmp\/|rm -rf)\b/.test(lower)) {
+          eventCategory = 'cowrie.command.shell';
+        } else if (/\b(uname|whoami|id|hostname|ifconfig|ip addr|ip a|cat \/etc\/passwd|ps aux|ls|env|netstat|ss)\b/.test(lower)) {
+          eventCategory = 'cowrie.command.recon';
+        }
+
+        const result = processIncomingEvent({
+          honeypotId: trap.id,
+          sessionHint,
+          sourceIp: ip,
+          sourceCountry: 'Unknown',
+          sourceCity: 'Unknown',
+          geoVerified: false,
+          protocol: trap.protocol,
+          eventCategory,
+          summary: `${trap.name} captured ${trap.protocol} command "${command}".`,
+          commandOrPath: command,
+          rawPayload: {
+            sensor: trap.name,
+            protocol: trap.protocol,
+            input: command,
+            cwd: isTelnet ? '/tmp' : '/home/ubuntu',
+            isolated_sandbox: true,
+            real_telemetry: true,
+          },
+          isSimulated: false,
+        });
+
+        // Generate realistic isolated decoy stdout without touching any real OS/files
+        let output = '';
+        if (lower === 'whoami') {
+          output = isTelnet ? 'root' : 'ubuntu';
+        } else if (lower === 'id') {
+          output = isTelnet
+            ? 'uid=0(root) gid=0(root) groups=0(root)'
+            : 'uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu),27(sudo)';
+        } else if (lower.startsWith('uname')) {
+          output = isTelnet
+            ? 'Linux EdgeRouter-DMZ 4.14.221 #0 SMP mips GNU/Linux'
+            : 'Linux srv-bastion-01 5.15.0-91-generic #101-Ubuntu SMP x86_64 GNU/Linux';
+        } else if (lower.startsWith('pwd')) {
+          output = isTelnet ? '/tmp' : '/home/ubuntu';
+        } else if (lower.startsWith('ls')) {
+          output = isTelnet
+            ? 'drwxrwxrwt 2 root root 140 Dec 06 21:04 .\ndrwxr-xr-x 14 root root 280 Dec 01 00:00 ..\n-rw-r--r-- 1 root root 412 Dec 05 18:10 router.cfg'
+            : 'total 28\ndrwx------ 2 ubuntu ubuntu 4096 Dec 06 20:14 .ssh\n-rw-r--r-- 1 ubuntu ubuntu 1482 Dec 04 09:20 deploy-notes.txt\n-rw------- 1 ubuntu ubuntu  640 Dec 05 15:42 .bash_history';
+        } else if (lower.includes('deploy-notes')) {
+          output = '# Staging Bastion Notes (Decoy)\n# Jump host: 10.90.12.10 -> internal-gw.apexcorp.local\n# Backup relay service disabled pending key rotation.';
+        } else if (lower.includes('.bash_history')) {
+          output = 'ssh -i ~/.ssh/deploy_key svc-vault@10.90.44.8\nsudo systemctl status nginx\ncurl -s http://169.254.169.254/latest/meta-data/';
+        } else if (lower.includes('router.cfg')) {
+          output = 'hostname EdgeRouter-DMZ\ninterface eth0 10.90.12.11/24\ntelnet-daemon enabled port 2223';
+        } else if (lower.includes('/proc/cpuinfo')) {
+          output = 'system type\t\t: MediaTek MT7621 SoC\ncpu model\t\t: MIPS 1004Kc V2.15';
+        } else if (lower.startsWith('sudo')) {
+          output = 'User ubuntu may run the following commands on srv-bastion-01:\n    (ALL : ALL) NOPASSWD: /usr/bin/systemctl status *';
+        } else if (lower.startsWith('crontab')) {
+          output = '*/15 * * * * /usr/local/bin/healthcheck.sh >/dev/null 2>&1';
+        } else if (lower.includes('/etc/passwd')) {
+          output = [
+            'root:x:0:0:root:/root:/bin/bash',
+            'daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin',
+            'sshd:x:108:65534::/run/sshd:/usr/sbin/nologin',
+            'ubuntu:x:1000:1000:Ubuntu:/home/ubuntu:/bin/bash',
+            'svc-vault:x:1001:1001:Vault Relay:/home/svc-vault:/bin/sh',
+          ].join('\n');
+        } else if (lower.startsWith('ifconfig') || lower.startsWith('ip ')) {
+          output = `eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n        inet ${trap.host.split(' ')[0]}  netmask 255.255.255.0  broadcast 10.90.12.255`;
+        } else if (lower.startsWith('ps')) {
+          output = isTelnet
+            ? '  PID USER       VSZ STAT COMMAND\n    1 root      1412 S    /sbin/procd\n  214 root      1180 S    /usr/sbin/telnetd -p 2223'
+            : 'USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\nroot           1  0.0  0.1 166528 11240 ?        Ss   00:01   0:02 /sbin/init\nroot         842  0.0  0.1  15420  8912 ?        Ss   00:02   0:00 sshd: /usr/sbin/sshd -D';
+        } else if (lower.startsWith('netstat') || lower.startsWith('ss')) {
+          output = `Active Internet connections (only servers)\nProto Recv-Q Send-Q Local Address           Foreign Address         State\ntcp        0      0 0.0.0.0:${trap.port}            0.0.0.0:*               LISTEN`;
+        } else if (lower.startsWith('env')) {
+          output = `USER=ubuntu\nHOME=/home/ubuntu\nSHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nNODE_ENV=staging`;
+        } else if (/\b(wget|curl|tftp|scp)\b/.test(lower)) {
+          output = `--2026-12-06 21:14:02--  ${command.split(' ').find((p) => p.startsWith('http')) || 'http://payload.example/drop.sh'}\nConnecting... connected.\nHTTP request sent, awaiting response... 200 OK\nLength: 18432 (18K)\nSaving to: '/tmp/payload.bin'`;
+        } else if (/\b(chmod|bash|sh|nc|python|nohup|rm)\b/.test(lower)) {
+          output = `[sandbox] Process spawned in isolated ephemeral filesystem (${trap.isolationNetwork}).`;
+        } else if (lower === 'help') {
+          output =
+            'Commands: whoami, id, uname -a, ls -la, pwd, cat deploy-notes.txt, cat .bash_history, cat /etc/passwd, sudo -l, ifconfig, ps aux, netstat, env, wget <url>, curl <url>, chmod +x /tmp/payload.bin';
+        } else {
+          output = `bash: ${command.split(/\s+/)[0]}: command not found`;
+        }
+
+        res.status(200).json({
+          captured: true,
+          eventId: result.event.id,
+          sessionId: result.session.id,
+          output,
+        });
+        return;
+      }
+
+      // 2. Enterprise Fake Web Portal Trap
+      if (trap.type === 'web_portal') {
+        const userInput = String(body.username || '').trim().slice(0, 120);
+        const passwordAttemptLength = Number(body.passwordAttemptLength || 0);
+        const targetPath = String(body.pathProbed || '/decoy-portal/sso/authenticate').trim().slice(0, 200);
+        const action = String(body.action || 'login_attempt').trim();
+        const combinedProbe = `${userInput} ${targetPath}`.trim();
+
+        if (action === 'portal_visit') {
+          const result = processIncomingEvent({
+            honeypotId: trap.id,
+            sessionHint,
+            sourceIp: ip,
+            sourceCountry: 'Unknown',
+            sourceCity: 'Unknown',
+            geoVerified: false,
+            protocol: trap.protocol,
+            eventCategory: 'web_portal.session_open',
+            summary: `${trap.name} observed new HTTP visitor accessing ${targetPath}.`,
+            commandOrPath: `GET ${targetPath}`,
+            rawPayload: {
+              portal: trap.name,
+              path: targetPath,
+              method: 'GET',
+              user_agent: req.headers['user-agent'] || 'unknown',
+              real_telemetry: true,
+            },
+            isSimulated: false,
+          });
+          res.status(200).json({
+            captured: true,
+            status: 'ok',
+            eventId: result.event.id,
+            sessionId: result.session.id,
+            message: 'ApexCorp Gateway ready.',
+          });
+          return;
+        }
+
+        let eventCategory = 'web_portal.login.failed';
+        let summary = `${trap.name} recorded authentication attempt for "${userInput || 'empty'}" on ${targetPath}.`;
+
+        if (/('|--|union\s+select|or\s+1=1|<script|eval\()/i.test(combinedProbe)) {
+          eventCategory = 'web_portal.sqli_probe';
+          summary = `${trap.name} captured injection payload "${combinedProbe}" on ${targetPath}.`;
+        } else if (/(\.\.\/|\.env|\/etc\/|wp-admin|phpmyadmin|config|\.sql|backup|tokens)/i.test(combinedProbe)) {
+          eventCategory = 'web_portal.traversal_probe';
+          summary = `${trap.name} captured suspicious route/file enumeration "${targetPath}".`;
+        } else if (action === 'search_probe') {
+          eventCategory = 'web_portal.recon_probe';
+          summary = `${trap.name} captured internal directory search query "${userInput || targetPath}".`;
+        } else if (action === 'password_reset') {
+          eventCategory = 'web_portal.credential_reset_probe';
+          summary = `${trap.name} captured password recovery enumeration for "${userInput || 'unknown'}".`;
+        } else if (action === 'admin_tab_probe' || action === 'path_probe') {
+          eventCategory = 'web_portal.recon_probe';
+          summary = `${trap.name} recorded restricted administrative route probe "${targetPath}".`;
+        }
+
+        const result = processIncomingEvent({
+          honeypotId: trap.id,
+          sessionHint,
+          sourceIp: ip,
+          sourceCountry: 'Unknown',
+          sourceCity: 'Unknown',
+          geoVerified: false,
+          protocol: trap.protocol,
+          eventCategory,
+          summary,
+          commandOrPath: combinedProbe || targetPath,
+          rawPayload: {
+            portal: trap.name,
+            action,
+            path: targetPath,
+            username_submitted: userInput || null,
+            credential_length: passwordAttemptLength,
+            user_agent: req.headers['user-agent'] || 'unknown',
+            real_telemetry: true,
+          },
+          isSimulated: false,
+        });
+
+        res.status(401).json({
+          captured: true,
+          status: 'denied',
+          eventId: result.event.id,
+          sessionId: result.session.id,
+          message:
+            eventCategory === 'web_portal.sqli_probe'
+              ? 'HTTP 500 — Database query syntax error near input token (Ref #GW-4920).'
+              : eventCategory === 'web_portal.traversal_probe'
+              ? `HTTP 403 Forbidden — Access to "${targetPath}" is restricted to VPN administrators.`
+              : action === 'search_probe'
+              ? `0 directory records returned for "${userInput}" (authorization token required for full export).`
+              : action === 'password_reset'
+              ? `If "${userInput || 'account'}" exists in the ApexCorp directory, reset instructions require hardware MFA approval.`
+              : 'Invalid directory credentials or unauthorized gateway token.',
+        });
+        return;
+      }
+
+      // 3. SCADA / Industrial OT REST & Modbus Decoy Trap
+      const action = String(body.action || 'read_registers').trim();
+      const unit = Number(body.unit || 1);
+      const register = Number(body.register || 40004);
+      const value = Number(body.value ?? 0);
+      const customEndpoint = String(body.endpoint || '').trim();
+
+      if (action === 'hmi_connect') {
+        const result = processIncomingEvent({
+          honeypotId: trap.id,
+          sessionHint,
+          sourceIp: ip,
+          sourceCountry: 'Unknown',
+          sourceCity: 'Unknown',
+          geoVerified: false,
+          protocol: trap.protocol,
+          eventCategory: 'scada.hmi_connect',
+          summary: `${trap.name} recorded incoming OT HMI connection from ${ip}.`,
+          commandOrPath: `HMI Connect · Unit ${unit} (Port ${trap.port})`,
+          rawPayload: {
+            sensor: trap.name,
+            action: 'hmi_connect',
+            unit_id: unit,
+            user_agent: req.headers['user-agent'] || 'unknown',
+            real_telemetry: true,
+          },
+          isSimulated: false,
+        });
+        res.status(200).json({
+          captured: true,
+          eventId: result.event.id,
+          sessionId: result.session.id,
+          plcUnit: unit,
+          registers: {
+            '40001': 240,
+            '40002': 60,
+            '40003': 1,
+            '40004': 480,
+            '40005': 72,
+            '40006': 1013,
+          },
+          decoyResponse: `Connected to GridNode-PLC-04 (Unit ${unit}).`,
+        });
+        return;
+      }
+
+      const isWrite = action === 'write_register' || action === 'write_coil' || action === 'override_actuator';
+      const eventCategory = isWrite ? `scada.${action}` : action === 'scan_units' ? 'scada.unit_scan' : 'scada.register_read';
+      const commandOrPath =
+        customEndpoint ||
+        (isWrite
+          ? `MODBUS WRITE unit=${unit} register=${register} value=${value}`
+          : `MODBUS ${action.toUpperCase()} unit=${unit}`);
+
+      const summary = isWrite
+        ? `${trap.name} intercepted unauthorized "${action}" targeting register ${register} (value ${value}).`
+        : `${trap.name} recorded Modbus ${action} on PLC unit ${unit}.`;
+
+      const result = processIncomingEvent({
+        honeypotId: trap.id,
+        sessionHint,
+        sourceIp: ip,
+        sourceCountry: 'Unknown',
+        sourceCity: 'Unknown',
+        geoVerified: false,
+        protocol: trap.protocol,
+        eventCategory,
+        summary,
+        commandOrPath,
+        rawPayload: {
+          sensor: trap.name,
+          action,
+          unit_id: unit,
+          register,
+          value,
+          isolated_decoy: true,
+          real_telemetry: true,
+        },
+        isSimulated: false,
+      });
+
+      res.status(isWrite ? 202 : 200).json({
+        captured: true,
+        eventId: result.event.id,
+        sessionId: result.session.id,
+        plcUnit: unit,
+        mode: 'ISOLATED_PLC_STATE',
+        registers: {
+          '40001': 240,
+          '40002': 60,
+          '40003': isWrite && register === 40003 ? value : 1,
+          '40004': isWrite && register === 40004 ? value : 480,
+          '40005': 72,
+          '40006': 1013,
+        },
+        decoyResponse: isWrite
+          ? `Modbus ACK: register ${register} set to ${value} on PLC Unit ${unit}.`
+          : `Modbus ACK: Unit ${unit} holding registers read successfully.`,
+      });
+    } catch (err) {
+      res.status(503).json({
+        status: 'paused',
+        error: err instanceof Error ? err.message : `Trap monitoring is currently paused for ${trap.name}.`,
+      });
     }
   });
 

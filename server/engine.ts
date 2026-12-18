@@ -71,7 +71,12 @@ export function analyzeBehaviour(
   const cat = category.toLowerCase();
 
   // Stage 1: Initial connection / probe
-  if (cat.includes('connect') || cat.includes('probe') || cat.includes('scan')) {
+  if (
+    cat.includes('connect') ||
+    cat.includes('probe') ||
+    cat.includes('scan') ||
+    cat.includes('session_open')
+  ) {
     stages.push('Initial Contact');
   }
 
@@ -285,7 +290,14 @@ export function calculateExplainableRiskScore(sessionEvents: {
   for (const ev of sessionEvents) {
     const cat = ev.eventCategory.toLowerCase();
     const cmd = (ev.commandOrPath || '').toLowerCase();
-    if (cat.includes('connect') || cat.includes('probe')) observedStages.add('contact');
+    if (
+      cat.includes('connect') ||
+      cat.includes('probe') ||
+      cat.includes('scan') ||
+      cat.includes('session_open')
+    ) {
+      observedStages.add('contact');
+    }
     if (cat.includes('auth') || cat.includes('login')) observedStages.add('auth');
     if (
       ev.behaviourIndicators.includes('System Reconnaissance Activity') ||

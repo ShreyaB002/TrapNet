@@ -34,6 +34,19 @@ export interface Honeypot {
   createdAt: string;
 }
 
+export interface PublicTrapInfo {
+  id: string;
+  name: string;
+  type: HoneypotType;
+  protocol: string;
+  host: string;
+  port: number;
+  status: HoneypotStatus;
+  monitoringEnabled: boolean;
+  isolationNetwork: string;
+  description: string;
+}
+
 export interface RiskFactorDetail {
   key: 'severity' | 'frequency' | 'behaviour' | 'progression' | 'confidence';
   label: string;

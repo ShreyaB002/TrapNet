@@ -17,10 +17,10 @@ import type { Honeypot, MapMarker, Severity, ThreatEvent } from '../../shared/ty
 import { formatTimeShort, SeverityIndicator } from './SeverityTag.tsx';
 
 const SEVERITY_COLORS: Record<Severity, string> = {
-  critical: '#E5484D',
-  high: '#F08A45',
-  medium: '#E6B84C',
-  low: '#36A77C',
+  critical: '#C9444A',
+  high: '#D17638',
+  medium: '#B58926',
+  low: '#2E8A68',
 };
 
 const GLOBE_RADIUS = 1.72;
@@ -488,21 +488,31 @@ export function GlobalThreatMap({
   const zoomStepRef = useRef(0);
   const destinationPulseUntilRef = useRef(0);
   const lastSeenEventIdRef = useRef<string | null>(null);
+  const hasSeededRef = useRef(false);
 
   // Trigger destination decoy pulse + event tooltip when a brand-new event arrives over WebSocket
   const newestEvent = recentEvents[0] || null;
   useEffect(() => {
-    if (!newestEvent) return;
-    if (lastSeenEventIdRef.current && lastSeenEventIdRef.current !== newestEvent.id) {
-      destinationPulseUntilRef.current = performance.now() + 2600;
+    if (!newestEvent) {
+      hasSeededRef.current = true;
+      return;
+    }
+    const isFreshRecent = Date.now() - new Date(newestEvent.timestamp).getTime() < 12_000;
+    if (
+      (hasSeededRef.current && lastSeenEventIdRef.current !== newestEvent.id) ||
+      (!lastSeenEventIdRef.current && isFreshRecent)
+    ) {
+      destinationPulseUntilRef.current = performance.now() + 2800;
       setLivePulseBanner(newestEvent);
       const timer = window.setTimeout(() => {
         setLivePulseBanner((curr) => (curr?.id === newestEvent.id ? null : curr));
-      }, 4500);
+      }, 5000);
       lastSeenEventIdRef.current = newestEvent.id;
+      hasSeededRef.current = true;
       return () => window.clearTimeout(timer);
     }
     lastSeenEventIdRef.current = newestEvent.id;
+    hasSeededRef.current = true;
   }, [newestEvent]);
 
   const markerKey = markers
@@ -1027,26 +1037,26 @@ export function GlobalThreatMap({
     <div className="trapnet-card rounded-3xl p-6 flex flex-col justify-between h-full">
       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
         <div>
-          <h3 className="font-display text-[20px] font-bold text-[#17213D]">
+          <h3 className="font-display text-[20px] font-bold text-[#1F2430]">
             Global Threat Activity Globe
           </h3>
-          <p className="text-[15px] text-[#475066] mt-0.5">
-            Interactive 3D Earth tracking verified origins, decoy clusters, and simulated demos.
+          <p className="text-[15px] text-[#4F5666] mt-0.5">
+            Interactive 3D Earth tracking verified origins, decoy clusters, and live trap captures.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#475066]">
+        <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#4F5666]">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#16B8D4] inline-block" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#1B7F88] inline-block" aria-hidden="true" />
             Decoy Cluster
           </span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#E5484D] inline-block" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#C9444A] inline-block" aria-hidden="true" />
             Verified Source
           </span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span
-              className="w-2.5 h-2.5 rounded-full border-2 border-[#7357ED] bg-[#F0EDFF] inline-block"
+              className="w-2.5 h-2.5 rounded-full border-2 border-[#5A54CC] bg-[#ECEAF7] inline-block"
               aria-hidden="true"
             />
             Simulated Origin
@@ -1056,10 +1066,10 @@ export function GlobalThreatMap({
 
       {/* Interactive 3D Earth Viewport */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-[#D8E2F5] h-[380px] sm:h-[440px]"
+        className="relative rounded-2xl overflow-hidden border border-[#DED6C6] h-[380px] sm:h-[440px]"
         style={{
           background:
-            'radial-gradient(circle at 50% 45%, #EDF5FF 0%, #E3ECFB 58%, #DCD4FF 100%)',
+            'radial-gradient(circle at 50% 45%, #E7EEF2 0%, #E5E7E4 58%, #E3DDD0 100%)',
         }}
       >
         {!webglUnavailable ? (
@@ -1070,35 +1080,35 @@ export function GlobalThreatMap({
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-            <Globe2 className="w-12 h-12 text-[#4338CA] mb-3" />
-            <p className="font-display text-lg font-bold text-[#17213D]">
+            <Globe2 className="w-12 h-12 text-[#3E46B3] mb-3" />
+            <p className="font-display text-lg font-bold text-[#1F2430]">
               3D Globe Requires WebGL
             </p>
-            <p className="text-sm text-[#475066] max-w-sm mt-1">
+            <p className="text-sm text-[#4F5666] max-w-sm mt-1">
               {verifiedGeo.length} verified sources and {simulatedGeo.length} simulated origins are active across {decoyNodes.length} isolated decoys.
             </p>
           </div>
         )}
 
         {contextLost && (
-          <div className="absolute inset-0 bg-[#EDF5FF] flex items-center justify-center p-4 text-sm text-[#475066]">
+          <div className="absolute inset-0 bg-[#EFE9DD] flex items-center justify-center p-4 text-sm text-[#4F5666]">
             WebGL globe context paused — restoring automatically.
           </div>
         )}
 
         {/* Live Incoming Event Notification Tooltip (Top-Left) */}
         {livePulseBanner && !selectedMarker && !selectedDecoy && (
-          <div className="absolute top-3.5 left-3.5 bg-white border border-[#DCD4FF] rounded-2xl px-4 py-3 shadow-md max-w-[300px] animate-event-enter z-10">
+          <div className="absolute top-3.5 left-3.5 bg-[#FAF7F0] border border-[#C4BCE6] rounded-2xl px-4 py-3 shadow-md max-w-[310px] animate-event-enter z-10">
             <div className="flex items-center justify-between gap-2">
               <SeverityIndicator severity={livePulseBanner.severity} />
-              <span className="text-[11px] font-mono text-[#6C7489] tabular-nums">
+              <span className="text-[11px] font-mono text-[#767D8D] tabular-nums">
                 {formatTimeShort(livePulseBanner.timestamp)}
               </span>
             </div>
-            <div className="text-xs font-semibold text-[#17213D] mt-1 truncate">
+            <div className="text-xs font-semibold text-[#1F2430] mt-1 truncate">
               {livePulseBanner.sourceIp} → {livePulseBanner.honeypotName}
             </div>
-            <div className="text-[11px] text-[#475066] mt-0.5 truncate">
+            <div className="text-[11px] text-[#4F5666] mt-0.5 truncate">
               {livePulseBanner.summary}
             </div>
           </div>
@@ -1106,15 +1116,15 @@ export function GlobalThreatMap({
 
         {/* Selected Threat Origin Tooltip */}
         {selectedMarker && (
-          <div className="absolute top-3.5 left-3.5 bg-white border border-[#E3E0D6] rounded-2xl px-4 py-3 shadow-md text-xs max-w-[290px] z-10 animate-view-enter">
+          <div className="absolute top-3.5 left-3.5 bg-[#FAF7F0] border border-[#DED6C6] rounded-2xl px-4 py-3 shadow-md text-xs max-w-[290px] z-10 animate-view-enter">
             <div className="flex items-start justify-between gap-3">
-              <div className="font-mono font-bold text-[#17213D] text-sm tabular-nums">
+              <div className="font-mono font-bold text-[#1F2430] text-sm tabular-nums">
                 {selectedMarker.sourceIp}
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedMarker(null)}
-                className="p-0.5 text-[#6C7489] hover:text-[#17213D] cursor-pointer"
+                className="p-0.5 text-[#767D8D] hover:text-[#1F2430] cursor-pointer"
                 aria-label="Close source tooltip"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1123,10 +1133,10 @@ export function GlobalThreatMap({
             <div className="mt-1">
               <SeverityIndicator severity={selectedMarker.severity} />
             </div>
-            <div className="text-[#475066] mt-1.5">
+            <div className="text-[#4F5666] mt-1.5">
               {selectedMarker.label} → <strong>{selectedMarker.honeypotName}</strong>
             </div>
-            <div className="text-[#6C7489] mt-1 tabular-nums">
+            <div className="text-[#767D8D] mt-1 tabular-nums">
               {selectedMarker.eventCount} event{selectedMarker.eventCount === 1 ? '' : 's'} ·{' '}
               {selectedMarker.isSimulated
                 ? 'Simulated Demo Origin'
@@ -1137,42 +1147,42 @@ export function GlobalThreatMap({
           </div>
         )}
 
-        {/* Selected Decoy Infrastructure Card (on clicking any Decoy Beacon) */}
+        {/* Selected Decoy Infrastructure Card */}
         {selectedDecoy && (
-          <div className="absolute top-3.5 left-3.5 bg-white border border-[#C7BFF9] rounded-2xl px-4 py-3.5 shadow-lg text-xs w-[290px] z-10 animate-view-enter">
+          <div className="absolute top-3.5 left-3.5 bg-[#FAF7F0] border border-[#C4BCE6] rounded-2xl px-4 py-3.5 shadow-lg text-xs w-[290px] z-10 animate-view-enter">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold text-[#4338CA]">
+                <div className="text-[11px] font-semibold text-[#3E46B3]">
                   TrapNet Decoy Node · {selectedDecoy.city}
                 </div>
-                <div className="font-display font-bold text-sm text-[#17213D] mt-0.5">
+                <div className="font-display font-bold text-sm text-[#1F2430] mt-0.5">
                   {selectedDecoy.name}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDecoy(null)}
-                className="p-0.5 text-[#6C7489] hover:text-[#17213D] cursor-pointer"
+                className="p-0.5 text-[#767D8D] hover:text-[#1F2430] cursor-pointer"
                 aria-label="Close decoy details"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="mt-2.5 pt-2.5 border-t border-[#E3E0D6] grid grid-cols-2 gap-2">
+            <div className="mt-2.5 pt-2.5 border-t border-[#DED6C6] grid grid-cols-2 gap-2">
               <div>
-                <span className="text-[#6C7489] block">Protocol</span>
-                <span className="font-mono font-semibold text-[#17213D]">
+                <span className="text-[#767D8D] block">Protocol</span>
+                <span className="font-mono font-semibold text-[#1F2430]">
                   {selectedDecoy.protocol}
                 </span>
               </div>
               <div>
-                <span className="text-[#6C7489] block">Current Status</span>
+                <span className="text-[#767D8D] block">Current Status</span>
                 <span
                   className={`font-semibold ${
                     selectedDecoy.monitoringEnabled && selectedDecoy.status === 'active'
-                      ? 'text-[#36A77C]'
-                      : 'text-[#F08A45]'
+                      ? 'text-[#2E8A68]'
+                      : 'text-[#D17638]'
                   }`}
                 >
                   {selectedDecoy.monitoringEnabled && selectedDecoy.status === 'active'
@@ -1181,14 +1191,14 @@ export function GlobalThreatMap({
                 </span>
               </div>
               <div>
-                <span className="text-[#6C7489] block">Total Interactions</span>
-                <span className="font-mono font-bold text-[#4338CA] tabular-nums">
+                <span className="text-[#767D8D] block">Total Interactions</span>
+                <span className="font-mono font-bold text-[#3E46B3] tabular-nums">
                   {selectedDecoy.interactionCount}
                 </span>
               </div>
               <div>
-                <span className="text-[#6C7489] block">Recent Activity</span>
-                <span className="font-mono text-[#17213D] tabular-nums">
+                <span className="text-[#767D8D] block">Recent Activity</span>
+                <span className="font-mono text-[#1F2430] tabular-nums">
                   {formatTimeShort(selectedDecoy.lastActivity)}
                 </span>
               </div>
@@ -1197,26 +1207,26 @@ export function GlobalThreatMap({
         )}
 
         {/* Unified Bottom Globe Control Dock (Zero backdrop-filter over WebGL) */}
-        <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 bg-white border border-[#E3E0D6] rounded-xl px-2.5 py-1.5 shadow-md flex items-center gap-1.5 text-xs z-10 max-w-[96%] overflow-x-auto">
+        <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 bg-[#FAF7F0] border border-[#DED6C6] rounded-xl px-2.5 py-1.5 shadow-md flex items-center gap-1.5 text-xs z-10 max-w-[96%] overflow-x-auto">
           <button
             type="button"
             onClick={() => setAutoRotate((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-[#17213D] hover:bg-[#F0EDFF] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-[#1F2430] hover:bg-[#ECEAF7] whitespace-nowrap shrink-0 cursor-pointer"
           >
             {autoRotate ? (
               <>
-                <Pause className="w-3.5 h-3.5 text-[#4338CA]" aria-hidden="true" />
+                <Pause className="w-3.5 h-3.5 text-[#3E46B3]" aria-hidden="true" />
                 <span>Auto Rotate: ON</span>
               </>
             ) : (
               <>
-                <Play className="w-3.5 h-3.5 text-[#4338CA]" aria-hidden="true" />
+                <Play className="w-3.5 h-3.5 text-[#3E46B3]" aria-hidden="true" />
                 <span>Auto Rotate: OFF</span>
               </>
             )}
           </button>
 
-          <span className="h-4 w-px bg-[#E3E0D6] shrink-0" aria-hidden="true" />
+          <span className="h-4 w-px bg-[#DED6C6] shrink-0" aria-hidden="true" />
 
           <button
             type="button"
@@ -1228,7 +1238,7 @@ export function GlobalThreatMap({
                 distance: 3.35,
               };
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-[#4338CA] hover:bg-[#F0EDFF] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-[#3E46B3] hover:bg-[#ECEAF7] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Target className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Focus Decoys</span>
@@ -1246,13 +1256,13 @@ export function GlobalThreatMap({
                 distance: DEFAULT_CAM_DISTANCE,
               };
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium text-[#475066] hover:bg-[#F7F6F1] hover:text-[#17213D] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium text-[#4F5666] hover:bg-[#EFE9DD] hover:text-[#1F2430] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reset View</span>
           </button>
 
-          <span className="h-4 w-px bg-[#E3E0D6] shrink-0" aria-hidden="true" />
+          <span className="h-4 w-px bg-[#DED6C6] shrink-0" aria-hidden="true" />
 
           <button
             type="button"
@@ -1261,7 +1271,7 @@ export function GlobalThreatMap({
             }}
             aria-label="Zoom in globe"
             title="Zoom In"
-            className="p-1.5 rounded-lg text-[#475066] hover:bg-[#F7F6F1] hover:text-[#17213D] shrink-0 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#4F5666] hover:bg-[#EFE9DD] hover:text-[#1F2430] shrink-0 cursor-pointer"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -1272,7 +1282,7 @@ export function GlobalThreatMap({
             }}
             aria-label="Zoom out globe"
             title="Zoom Out"
-            className="p-1.5 rounded-lg text-[#475066] hover:bg-[#F7F6F1] hover:text-[#17213D] shrink-0 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#4F5666] hover:bg-[#EFE9DD] hover:text-[#1F2430] shrink-0 cursor-pointer"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -1280,25 +1290,25 @@ export function GlobalThreatMap({
       </div>
 
       {/* Clear Summary Strip Separating Verified, Simulated, and Unknown Origins */}
-      <div className="mt-4 pt-3.5 border-t border-[#E3E0D6] flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#475066]">
+      <div className="mt-4 pt-3.5 border-t border-[#DED6C6] flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#4F5666]">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#4338CA]" aria-hidden="true" />
+          <ShieldCheck className="w-4 h-4 text-[#3E46B3]" aria-hidden="true" />
           <span>
             Active Decoys:{' '}
-            <strong className="text-[#17213D] tabular-nums">{decoyNodes.length}</strong>{' '}
+            <strong className="text-[#1F2430] tabular-nums">{decoyNodes.length}</strong>{' '}
             isolated clusters (click any beacon)
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-4 tabular-nums">
           <span>
-            Verified Geo: <strong className="text-[#17213D]">{verifiedGeo.length}</strong>
+            Verified Geo: <strong className="text-[#1F2430]">{verifiedGeo.length}</strong>
           </span>
           <span>
-            Simulated Demo: <strong className="text-[#4338CA]">{simulatedGeo.length}</strong>
+            Simulated Demo: <strong className="text-[#3E46B3]">{simulatedGeo.length}</strong>
           </span>
           <span className="inline-flex items-center gap-1">
-            <Globe2 className="w-3.5 h-3.5 text-[#6C7489]" aria-hidden="true" />
-            Unknown Origins: <strong className="text-[#17213D]">{unknownGeo.length}</strong>
+            <Globe2 className="w-3.5 h-3.5 text-[#767D8D]" aria-hidden="true" />
+            Unknown Origins: <strong className="text-[#1F2430]">{unknownGeo.length}</strong>
           </span>
         </div>
       </div>
